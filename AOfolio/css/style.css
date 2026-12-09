@@ -621,6 +621,93 @@ body {
 
 /* Project */
 
+.projects-heading {
+  color: var(--on-surface);
+  margin-block-end: 12px;
+}
+
+.earlier-heading { margin-block-start: 32px; }
+
+.project-main {
+  display: grid;
+  gap: 12px;
+}
+
+.card-main .card-content { gap: 8px; }
+
+.card-what,
+.card-role { color: var(--on-surface-variant); }
+
+.card-result { color: var(--on-surface); }
+
+.card-opens { color: var(--primary); }
+
+.card-opens span { display: inline; }
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+/* the whole card is one link; these sit above it so they can be clicked on their own */
+.card-links a {
+  position: relative;
+  z-index: 2;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.card:has(> .state-layer:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+:where(.card-links a, .chip, .btn, .contact-secondary, .social-item, .tab-btn):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* picture beside the text whenever the card itself is wide enough, whatever the window size */
+.project-main { container-type: inline-size; }
+
+@container (min-width: 440px) {
+  .card-main {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+.project-list.project-list-sm { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+
+.card-sm { padding: 12px; gap: 10px; }
+
+.contact-text {
+  color: var(--on-surface-variant);
+  margin-block: 8px 16px;
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.contact-actions .btn { position: relative; }
+
+.contact-secondary {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.contact-address {
+  color: var(--on-surface-variant);
+  margin-block-start: 12px;
+}
+
 .project-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

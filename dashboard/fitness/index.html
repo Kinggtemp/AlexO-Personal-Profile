@@ -8,20 +8,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/dash.css">
-<link rel="stylesheet" href="fitness.css">
+<link rel="stylesheet" href="fitness.css?v=2026-12-09d">
 <script src="../shared/dash.js" defer></script>
-<script type="module" src="fitness.js"></script>
+<script type="module" src="fitness.js?v=2026-12-09d"></script>
 </head>
 <body class="dpage">
 <a class="skip" href="#main">Skip to content</a>
 <header class="dash" id="dash" data-tab="fitness"></header>
 <main id="main" tabindex="-1">
   <p class="back" data-source="demo" hidden><a href="./">← Back to my training data</a></p>
-  <p class="eyebrow"><span data-source="hevy">Exercise explorer · <span id="hvCount">every exercise</span> · </span><span data-source="demo" hidden>How I tested the method · </span><span class="badge syn" data-source="demo" hidden>Synthetic data</span><span class="badge live" data-source="hevy">My training · Hevy API</span></p>
+  <p class="eyebrow"><span data-source="hevy">Exercise explorer · <span id="hvCount">every exercise</span> · </span><span data-source="demo" hidden>How I tested the method · </span><span class="badge syn" data-source="demo" hidden>Synthetic data</span><span class="badge live" data-source="hevy"><span>My training · Hevy API snapshot<span id="hvSnap"></span></span></span></p>
   <h1 id="h1">Exercise explorer</h1>
   <p class="lead" data-source="demo" hidden>Each dot is one session's estimated one-rep max. A line fitted to the last few weeks says whether the lift is still going up. The data is generated with a plateau at a known week, so you can see how quickly the method finds it, and how often it raises a false alarm.</p>
   <p class="lead" data-source="hevy"><span id="hvLead">Pick an exercise and an exact rep count. Each dot is one session from my own training log in the Hevy app.</span> A line fitted to the last few weeks says whether it's still going up.</p>
-  <p class="tested" data-source="hevy"><a href="?source=demo">See how I tested the method</a>. The test data has a plateau planted at a known week, so you can check how long the method takes to detect it and how many false alarms it raises.</p>
+  <p class="tested" data-source="hevy"><a href="?source=demo">How I tested the method</a>: the test data has a plateau planted at a known week, so you can compare how long the method takes to detect it with how many false alarms it raises.</p>
+
+  <section class="finding" id="finding" aria-labelledby="findingTitle" hidden>
+    <p class="kicker">One finding</p>
+    <h2 class="h3" id="findingTitle"></h2>
+    <p id="findingText"></p>
+    <p class="small" id="findingNote">This is the weight I lifted at a fixed rep count, not a measure of underlying strength.</p>
+    <button type="button" class="linkbtn" id="findingShow" hidden>Show this chart</button>
+  </section>
 
   <form class="ctrls" id="ctrls" aria-label="Analysis settings">
     <label id="exWrap" data-source="hevy">Exercise <select id="exSel"></select></label>
@@ -42,7 +50,7 @@
     <div class="hvnote" data-source="hevy">
       <h2 class="h3">From Hevy records to these points</h2>
       <ol id="hvSteps"></ol>
-      <p class="small">Downloaded from Hevy on <time id="hvUpdated">–</time>: a copy from that day, not a live connection. Published for each session: the exercise, date, reps and weight, plus duration and distance for timed exercises. Notes, workout names, times and ids stay private.</p>
+      <p class="small">My importer reads the official Hevy API; this page serves a dated snapshot of it, downloaded on <time id="hvUpdated">–</time>, not a live connection. Published for each exercise, session date and rep count: reps and weight in kg, plus duration in seconds and distance in km for timed exercises. The API key, raw API responses, notes, workout names, times and account ids stay private.</p>
     </div>
     <noscript><p class="state">The chart needs JavaScript. The method is described below.</p></noscript>
   </figure>
@@ -56,7 +64,9 @@
         <li data-source="demo" hidden><b>One-rep max from each session.</b> The heaviest set, converted with the Epley formula: weight × (1 + reps ÷ 30).</li>
         <li data-source="hevy"><b>Like for like.</b> Every point is a set of the same number of reps, so the weights compare directly, with no formula. Exercises logged without weight compare reps, time or distance instead.</li>
         <li><b>A trend over a moving window.</b> A least-squares line through the sessions in the last <em>n</em> weeks, with a 95% confidence interval on its slope from Student's <em>t</em>.</li>
-        <li><b>A cautious rule.</b> Improving if the whole interval is above zero, declining if it's all below. If the interval includes zero, the result is “No clear trend over this window.” A plateau is flagged after two weeks in a row without clear improvement.</li>
+        <li data-source="hevy"><b>First and last five.</b> The middle value of my first five sessions and of my last five, so one unusual day doesn't move them. With fewer than 10 sessions the two groups overlap, and the page says so.</li>
+        <li><b>A cautious rule.</b> Improving if the whole interval is above zero, declining if it's all below. If the interval includes zero, the result is “No clear trend over this window.” With fewer than 4 sessions in the window there is no trend to report, and the page says that instead.<span data-source="demo" hidden> A plateau is flagged after two weeks in a row without clear improvement.</span></li>
+        <li data-source="hevy"><b>What it can't tell you.</b> A window with no clear trend could be a real plateau or just noise, and two uncertain windows in a row don't prove one. The weight at a fixed rep count is what I lifted, not a direct measure of strength.</li>
         <li data-source="demo" hidden><b>Checked against a known answer.</b> The generator sets the true plateau, so the delay and the false alarms can be measured. Short windows react fast but cry wolf; long windows are reliable but late.</li>
         <li data-source="hevy"><b>Tested on synthetic data first.</b> Before I used it on my own training, I checked the method against generated data where the right answer is known: <a href="?source=demo">the test</a>.</li>
       </ul>
@@ -69,12 +79,22 @@
       </div>
       <div data-source="hevy">
         <p>My own workouts since July 2025, read from the official Hevy API by a read-only importer. Its code and tests are public: <a href="https://github.com/Kinggtemp/hevy-explorer">github.com/Kinggtemp/hevy-explorer</a>. The API key and the raw records stay on my PC; this page loads a snapshot of the values it plots.</p>
-        <p><b>Checked twice.</b> On 9 December 2026 all 2,215 published rows matched a CSV export of the same log, and three series matched a second Hevy endpoint (exercise history). The one difference found, an exercise Hevy renamed, is now handled.</p>
+        <p><b>How it was checked.</b> I wrote the same download out as a CSV, one row per set, and summarised it again with separate code: all 2,215 published rows matched. That checks my summarising code, not Hevy's data. As an independent check, three series were fetched again from a second Hevy endpoint (exercise history) and matched session by session. The one difference found, an exercise Hevy renamed, is now handled.</p>
+        <details class="counts">
+          <summary>What the numbers count</summary>
+          <ul>
+            <li><b>215 workouts and 3,589 sets</b> in the download of 9 December 2026, every set marked “normal” in Hevy (warm-up, drop and failure sets would be left out).</li>
+            <li><b>91 exercise names, 90 exercises.</b> Hevy renamed one exercise and kept its id, so its history is one series here, under the newer name.</li>
+            <li><b>89 published exercises.</b> One exercise is withheld for privacy, which removes 2 sets.</li>
+            <li><b>2,215 rows</b> summarise the remaining 3,587 sets: one row per exercise, date and rep count, keeping the heaviest set. Timed and distance exercises keep the longest set of the day.</li>
+            <li><b>One point per date.</b> Points are grouped by UK date. No date in this download has two workouts, so each point is one workout; if two ever fell on the same date, they would share a point, the best set of that day. One exercise logged twice within a workout counts once.</li>
+          </ul>
+        </details>
       </div>
       <p><span class="badge later">Automatic refresh from Hevy: later release</span></p>
     </div>
   </section>
 </main>
-<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">Portfolio</a><span data-source="demo" hidden>Synthetic data in this view.</span><span data-source="hevy">My Hevy data, as a snapshot.</span><a data-source="hevy" href="https://github.com/Kinggtemp/hevy-explorer">Importer code</a><a data-source="hevy" href="?source=demo">How I tested the method</a></footer>
+<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">Portfolio</a><span data-source="demo" hidden>Synthetic data in this view.</span><span data-source="hevy">My Hevy data, as a dated snapshot.</span><a data-source="hevy" href="https://github.com/Kinggtemp/hevy-explorer">Importer code</a><a data-source="hevy" href="?source=demo">How I tested the method</a></footer>
 </body>
 </html>

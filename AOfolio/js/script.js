@@ -73,4 +73,11 @@ const openTabFromHash = () => {
 }
 
 window.addEventListener("hashchange", openTabFromHash);
+
+document.querySelectorAll('a[href^="#"]').forEach($a => $a.addEventListener("click", e => {
+  const hash = $a.getAttribute("href").toLowerCase();
+  if (!TAB_HASH[hash] || location.hash.toLowerCase() !== hash) return; // a new hash fires hashchange on its own
+  e.preventDefault();
+  openTabFromHash();
+}));
 openTabFromHash();

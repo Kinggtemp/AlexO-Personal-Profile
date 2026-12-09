@@ -8,17 +8,18 @@ own Hevy sets, or synthetic data.
 
 ## The Hevy snapshot
 
-`fitness/hevy-snapshot.json` and `AOfolio/assets/images/hevy-progress.svg` are made by a private, read-only importer
-that stays on my PC (the API key and raw records never enter this repository). The snapshot holds only the exercise
-name, the rep count, when it was downloaded, and the date and heaviest weight of each plotted session. Rules: working
-sets only (Hevy's normal and failure sets), exactly that many reps with a weight, and one point per day, the heaviest.
+`fitness/hevy-snapshot.json` and `AOfolio/assets/images/hevy-pullup-6.svg` are made by the read-only importer at
+https://github.com/Kinggtemp/hevy-explorer, which runs on my PC: the API key, raw API responses, notes and account ids
+never enter this repository. The snapshot is dated and lists every published exercise with its Hevy type and one row
+per session date and rep count: reps, the heaviest weight in kg, and duration and distance for timed exercises. Only
+sets Hevy marks "normal" count.
 
 | Tab | What it is | Data |
 | --- | --- | --- |
 | Overview | What's in the dashboard and how it's built | — |
 | Afterword | The real Afterword interface, running on an in-browser demo backend | Fictional (Robin's and Mara's collections) |
-| Fitness | Hevy Exercise Explorer: any exercise and exact rep count, heaviest set per session, first and last five medians, best, and a rolling least-squares trend with a 95% interval | My Hevy data as a snapshot (default; built by [hevy-explorer](https://github.com/Kinggtemp/hevy-explorer)), or synthetic from a fixed seed behind “See how I tested the method” (`?source=demo`). Older `?source=hevy` and `?lift=` links still work |
-| Alex's portfolio | The last link in the bar: back to my portfolio. The old profile page still works at `profile/` | — |
+| Fitness | Hevy Exercise Explorer: any exercise and exact rep count, heaviest set per session, first and last five medians, best, and a rolling least-squares trend with a 95% interval | My Hevy data as a snapshot (default; built by [hevy-explorer](https://github.com/Kinggtemp/hevy-explorer)), or synthetic from a fixed seed behind “How I tested the method” (`?source=demo`). Older `?source=hevy` and `?lift=` links still work |
+| Alex's portfolio | The last link in the bar: back to my portfolio. The old `profile/` address now leads there too | — |
 | Case study | How live testing caught a storage-rule privacy bug in Afterword | — |
 
 ## How it fits together

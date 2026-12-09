@@ -5,6 +5,7 @@
   <meta charset=" UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Alex Bashford Portfolio</title>
+  <meta name="description" content="Alex Bashford, Data Science student at UWE Bristol seeking a 2027 placement. Projects: road accident severity analysis, a Hevy API exercise explorer and the Afterword web app.">
 
   <!-- favicon -->
   <link rel="shortcut icon" href="./assets/" type="image/svg+xml">
@@ -21,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
 
   <!-- css -->
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/style.css?v=2026-12-09d">
 
 </head>
 
@@ -81,7 +82,15 @@
                 <div class="state-layer"></div>
               </a>
 
-              <a href="tel:+44 7391501408" class="chip">
+              <a href="#projects" class="chip chip-projects">
+          <span class="material-symbols-outlined" aria-hidden="true"> arrow_downward </span>
+
+          <span class="label-large">View projects</span>
+
+          <div class="state-layer"></div>
+        </a>
+
+        <a href="tel:+44 7391501408" class="chip">
                 <span class="material-symbols-outlined" aria-hidden="true"> call </span>
 
                 <span class="label-large">+44 7391 501 408</span>
@@ -183,114 +192,137 @@
           <section class="section tab-content active" data-tab-content="project">
             <div class="container">
 
-              <div class="project-list">
+              <h2 class="title-medium projects-heading" id="projects-heading">Selected projects</h2>
 
-                <div class="card">
+<div class="project-main" aria-labelledby="projects-heading">
 
-                  <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
-                    <img src="./assets/images/UWE_Bristol_logo.svg.png" alt="Road Accident Analysis" width="334" height="110" class="img-cover">
-                  </figure>
+  <div class="card card-main">
 
+    <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
+      <img src="./assets/images/UWE_Bristol_logo.svg.png" alt="" width="334" height="110" class="img-cover">
+    </figure>
 
-                  
-                  <div class="card-content">
-                    <span class="label-large card-subtitle">Data Science Project</span>
+    <div class="card-content">
+      <span class="label-large card-subtitle">Team data science project · SPSS</span>
 
-                    <h3 class="title-large card-title">Road Accident Analysis</h3>
-                  </div>
+      <h3 class="title-large card-title">Road Accident Analysis</h3>
 
-                  <a href="../Roadaccidents/road-accident.html" class="state-layer" aria-label="Open Road Accident Analysis"></a>
+      <p class="body-medium card-what">Can over 300,000 UK road accident records predict which accidents are severe?</p>
 
-                  
-                </div>
+      <p class="body-medium card-result"><strong>Result:</strong> the first model scored about 85% accuracy yet detected 0% of severe accidents. After rebalancing the sample, the team’s model found 64.6% of severe cases (Test 3, 61.2% overall accuracy).</p>
 
-                <div class="card">
+      <p class="body-medium card-role"><strong>My part:</strong> SPSS data preparation, chi-square tests, helping rebalance the model, and the write-up.</p>
 
-                  <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
-                    <img src="./assets/images/media-dashboard.svg" alt="The media dashboard: Afterword's poster grid beside a fitness trend chart" width="334" height="180" class="img-cover">
-                  </figure>
+      <p class="label-large card-opens">Opens: findings and my contribution&nbsp;<span aria-hidden="true">→</span></p>
+    </div>
 
-                  <div class="card-content">
-                    <span class="label-large card-subtitle">Web App and Data Project</span>
+    <a href="../Roadaccidents/road-accident.html" class="state-layer" aria-label="Road Accident Analysis: open the findings and my contribution"></a>
 
-                    <h3 class="title-large card-title">Media Dashboard and Afterword</h3>
-                  </div>
+  </div>
 
-                  <a href="../dashboard/afterword/" class="state-layer" aria-label="Open Afterword in the media dashboard"></a>
+  <div class="card card-main">
 
-                </div>
+    <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
+      <img src="./assets/images/hevy-pullup-6.svg" alt="Chart of Pull Up (Weighted) at six reps: 32 sessions, heaviest set +10 kg added weight in 27 and +15 kg in 5" width="334" height="180" class="img-cover">
+    </figure>
 
-                <div class="card">
+    <div class="card-content">
+      <span class="label-large card-subtitle">Data project · Hevy API, JavaScript</span>
 
-                  <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
-                    <img src="./assets/images/hevy-progress.svg" alt="Three small charts from my Hevy training log: leg extension, iso-lateral low row and weighted pull-up, heaviest six-rep set per session" width="334" height="180" class="img-cover">
-                  </figure>
+      <h3 class="title-large card-title">Hevy Exercise Explorer</h3>
 
-                  <div class="card-content">
-                    <span class="label-large card-subtitle">Data Project · Hevy API</span>
+      <p class="body-medium card-what">A read-only API importer and an interactive explorer for my training log: 89 exercises since July 2025.</p>
 
-                    <h3 class="title-large card-title">Hevy Exercise Explorer</h3>
-                  </div>
+      <p class="body-medium card-result"><strong>Example:</strong> Pull Up (Weighted) at six reps, 32 sessions. My heaviest set was +10 kg added weight in 27 of them and +15 kg in 5.</p>
 
-                  <a href="../dashboard/fitness/" class="state-layer" aria-label="Open the Hevy Exercise Explorer"></a>
+      <p class="label-large card-opens">Opens: this exact chart&nbsp;<span aria-hidden="true">→</span></p>
 
-                </div>
+      <p class="label-medium card-links"><a href="https://github.com/Kinggtemp/hevy-explorer">Importer code on GitHub</a></p>
+    </div>
 
-                <div class="card">
+    <a href="../dashboard/fitness/?exercise=Pull+Up+%28Weighted%29&amp;reps=6" class="state-layer" aria-label="Hevy Exercise Explorer: open the Pull Up (Weighted) six-rep chart"></a>
 
-                  <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
-                    <img src="./assets/images/Kontroller.png" alt="KingKontrollers - Website" width="334" height="180"
-                      class="img-cover">
-                  </figure>
+  </div>
 
-                  <div class="card-content">
-                    <span class="label-large card-subtitle">Website</span>
+  <div class="card card-main">
 
-                    <h3 class="title-large card-title">KingKontrollers - Website</h3>
-                  </div>
+    <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
+      <img src="./assets/images/afterword-demo.png" alt="Afterword's Hall of Fame in the demo, with fictional titles" width="334" height="180" class="img-cover">
+    </figure>
 
-                  <a href="../Controller-Website/AOcontrol/KingKontrol.html" target="_blank" class="state-layer" aria-label="Open the KingKontrollers website (opens in a new tab)"></a>
+    <div class="card-content">
+      <span class="label-large card-subtitle">Web app · JavaScript, Supabase</span>
 
-                </div>
+      <h3 class="title-large card-title">Afterword</h3>
 
-                <div class="card">
+      <p class="body-medium card-what">A journal for the stories that stayed with me, with a private collection for each account and optional public profiles.</p>
 
-                  <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
-                    <img src="./assets/images/Rev&Repair.png" alt="Rev & Repair Website" width="334" height="180"
-                      class="img-cover">
-                  </figure>
+      <p class="body-medium card-result"><strong>Result:</strong> live testing with two accounts found a storage rule that hid public profiles’ covers. I proved the fix with a new privacy check.</p>
 
-                  <div class="card-content">
-                    <span class="label-large card-subtitle">Website</span>
+      <p class="label-large card-opens">Opens: the journal demo, with fictional data&nbsp;<span aria-hidden="true">→</span></p>
 
-                    <h3 class="title-large card-title"> Rev & Repair - Website</h3>
-                  </div>
+      <p class="label-medium card-links"><a href="../dashboard/case-study/">Read the privacy case study</a><a href="../dashboard/">Explore the whole dashboard</a></p>
+    </div>
 
-                  <a href="../Autofix/index.html" target="_blank" class="state-layer" aria-label="Open the Rev &amp; Repair website (opens in a new tab)"></a>
+    <a href="../dashboard/afterword/" class="state-layer" aria-label="Afterword: open the journal demo with fictional data"></a>
 
-                </div>
+  </div>
 
-                <div class="card">
+</div>
 
-                  <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
-                    <img src="./assets/images/Loginfrm.png" alt="javascript Login Form" width="334" height="180"
-                      class="img-cover">
-                  </figure>
+<h2 class="title-medium projects-heading earlier-heading" id="earlier-heading">Earlier web projects</h2>
 
-                  <div class="card-content">
-                    <span class="label-large card-subtitle">Web App</span>
+<div class="project-list project-list-sm" aria-labelledby="earlier-heading">
 
-                    <h3 class="title-large card-title">JavaScript - Log in/Sign up Form</h3>
-                  </div>
+  <div class="card card-sm">
 
-                  <a href="../Loginform/Login.html" target="_blank" class="state-layer" aria-label="Open the log in and sign up form (opens in a new tab)"></a>
+    <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
+      <img src="./assets/images/Kontroller.png" alt="" width="334" height="180" class="img-cover">
+    </figure>
 
-                </div>
+    <div class="card-content">
+      <span class="label-medium card-subtitle">Website</span>
 
+      <h3 class="title-medium card-title">KingKontrollers</h3>
+    </div>
 
-                
-              </div>
+    <a href="../Controller-Website/AOcontrol/KingKontrol.html" target="_blank" class="state-layer" aria-label="Open the KingKontrollers website (opens in a new tab)"></a>
 
+  </div>
+
+  <div class="card card-sm">
+
+    <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
+      <img src="./assets/images/Rev&amp;Repair.png" alt="" width="334" height="180" class="img-cover">
+    </figure>
+
+    <div class="card-content">
+      <span class="label-medium card-subtitle">Website</span>
+
+      <h3 class="title-medium card-title">Rev &amp; Repair</h3>
+    </div>
+
+    <a href="../Autofix/index.html" target="_blank" class="state-layer" aria-label="Open the Rev &amp; Repair website (opens in a new tab)"></a>
+
+  </div>
+
+  <div class="card card-sm">
+
+    <figure class="card-banner img-holder" style="--width: 334; --height: 180;">
+      <img src="./assets/images/Loginfrm.png" alt="" width="334" height="180" class="img-cover">
+    </figure>
+
+    <div class="card-content">
+      <span class="label-medium card-subtitle">Web app</span>
+
+      <h3 class="title-medium card-title">JavaScript log in and sign up form</h3>
+    </div>
+
+    <a href="../Loginform/Login.html" target="_blank" class="state-layer" aria-label="Open the log in and sign up form (opens in a new tab)"></a>
+
+  </div>
+
+</div>
             </div>
           </section>
 
@@ -557,7 +589,7 @@
                 <div class="social-list">
 
                   <!-- LinkedIn LOGO -->
-                  <a href="https://www.linkedin.com/in/alex-bashford-55bab42a7/" class="social-item">
+                  <a href="https://www.linkedin.com/in/alex-bashford-55bab42a7/" class="social-item" aria-label="LinkedIn">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                       style="fill: var(--on-surface-variant)">
                       <path
@@ -567,7 +599,7 @@
                   </a>
 
                   <!-- GitHub LOGO -->
-                  <a href="https://github.com/Kinggtemp" class="social-item">
+                  <a href="https://github.com/Kinggtemp" class="social-item" aria-label="GitHub">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <g clip-path="url(#clip0_66_1649)">
                         <path
@@ -619,23 +651,19 @@
 
                 <h3 class="title-large">Let’s Work Together.</h3>
 
-                <form action="" method="post" class="input-wrapper">
+                <p class="body-medium contact-text">Email is the quickest way to reach me about a 2027 placement or a project.</p>
 
-                  <input type="text" name="name" placeholder="Name*" required class="input-field">
-
-                  <input type="email" name="email" placeholder="Email*" required class="input-field">
-
-                  <input type="text" name="subject" placeholder="Subject" class="input-field">
-
-                  <textarea name="message" placeholder="Message*" required class="textarea"></textarea>
-
-                  <button class="btn" type="submit">
-                    <span class="label-large">Send Message</span>
+                <div class="contact-actions">
+                  <a href="mailto:alexoliver1807@hotmail.com?subject=Placement%20enquiry" class="btn">
+                    <span class="label-large">Email Alex</span>
 
                     <div class="state-layer"></div>
-                  </button>
+                  </a>
 
-                </form>
+                  <a href="https://www.linkedin.com/in/alex-bashford-55bab42a7/" class="contact-secondary label-large">Message me on LinkedIn</a>
+                </div>
+
+                <p class="label-medium contact-address">alexoliver1807@hotmail.com</p>
 
               </div>
 
@@ -668,7 +696,7 @@
 
 
   <!-- js link -->
-  <script src="./js/script.js"></script>
+  <script src="./js/script.js?v=2026-12-09d"></script>
 
 </body>
 

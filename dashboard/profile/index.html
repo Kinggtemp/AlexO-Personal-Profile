@@ -3,58 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My profile · Media dashboard · Alex Bashford</title>
-<meta name="description" content="Alex Bashford, Data Science student at UWE Bristol: who built the media dashboard, what's in it, and links to the portfolio, CV and contact details.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Alex Bashford's portfolio</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://kinggtemp.github.io/AlexO-Personal-Profile/AOfolio/">
+<!-- The old dashboard profile repeated my biography. Its address now leads to the portfolio, keeping #projects,
+     #resume or #contact; the link below works if scripts and refreshes are blocked. -->
+<script>location.replace("../../AOfolio/" + (/^#(projects?|resume|contact)$/i.test(location.hash) ? location.hash : ""))</script>
+<meta http-equiv="refresh" content="0; url=../../AOfolio/">
 <link rel="stylesheet" href="../shared/dash.css">
-<link rel="stylesheet" href="profile.css">
-<script src="../shared/dash.js" defer></script>
-<script type="module" src="profile.js"></script>
 </head>
 <body class="dpage">
-<a class="skip" href="#main">Skip to content</a>
-<header class="dash" id="dash" data-tab="profile"></header>
-<main id="main" tabindex="-1">
-  <div class="who">
-    <div class="mono" aria-hidden="true">AB</div>
-    <div>
-      <p class="eyebrow">Personal profile · the person who built this</p>
-      <h1>Alex Bashford</h1>
-      <p class="role" id="role">Data Science Student</p>
-    </div>
-  </div>
-  <p class="note-pf">This is my own profile. The <b>Profile</b> page inside Afterword belongs to Robin, the fictional demo account.</p>
-
-  <div class="grid2 sec">
-    <section aria-labelledby="about">
-      <h2 id="about">About me</h2>
-      <div id="bio" aria-busy="true"><p>I'm a Data Science student at UWE Bristol looking for a placement starting in 2027.</p><p class="mute small">Loading the rest from my portfolio…</p></div>
-      <p class="mute small" id="bioSrc" hidden>From my <a href="../../AOfolio/">portfolio</a>, so it's always the same text.</p>
-    </section>
-    <section aria-labelledby="links">
-      <h2 id="links">Find out more</h2>
-      <ul class="links">
-        <li><a class="btn pri" href="../../AOfolio/">Professional portfolio</a></li>
-        <li><a class="btn" href="../../AOfolio/#projects">Projects</a></li>
-        <li><a class="btn" href="../../AOfolio/#resume">Resume</a></li>
-        <li><a class="btn" href="../../AOfolio/#contact">Contact</a></li>
-        <li><a class="btn" href="../../AOfolio/assets/images/Alex_Bashford_Placement_CV.docx" download>Download CV (Word)</a></li>
-      </ul>
-    </section>
-  </div>
-
-  <section class="sec" aria-labelledby="activity">
-    <h2 id="activity">Across the dashboard</h2>
-    <p><span class="badge syn">Demo activity: fictional and synthetic</span></p>
-    <div class="cards" id="act"><p class="state">Loading demo activity…</p></div>
-  </section>
-
-  <section class="sec" aria-labelledby="work">
-    <h2 id="work">My other projects</h2>
-    <div id="projects" aria-busy="true"><p class="state">Loading projects from my portfolio…</p></div>
-  </section>
+<main id="main">
+  <h1>This page has moved</h1>
+  <p class="lead">My profile is now part of my portfolio: <a href="../../AOfolio/">open Alex Bashford's portfolio</a>.</p>
 </main>
-<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">Portfolio</a></footer>
 </body>
 </html>

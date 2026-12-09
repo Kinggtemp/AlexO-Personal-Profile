@@ -39,6 +39,17 @@
 .st.improving{color:#7ee08d}.st.plateau{color:var(--warn)}.st.declining{color:#ff9a9a}
 @media(max-width:520px){.tile{padding:12px}.tile b{font-size:19px}.ctrls select{min-width:0;width:100%}.ctrls label{flex:1 1 100%}}
 .back{margin:0 0 14px;font-size:var(--t-m)}
+.eyebrow .badge{max-width:100%;line-height:1.35;white-space:normal}
+.finding{margin:22px 0 4px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:var(--r2);max-width:80ch}
+.finding .kicker{margin:0 0 4px;color:var(--acc);font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.finding .h3{margin:0 0 6px;font-size:18px}
+.finding p{margin:0 0 6px}
+.finding .small{color:var(--mute);margin:0}
+.linkbtn{margin-top:8px;background:none;border:0;padding:0;color:var(--acc);font:600 var(--t-m)/1.4 Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:focus-visible,.tested a:focus-visible,.back a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.counts{margin-top:10px}
+.counts summary{cursor:pointer;font-weight:600}
+.counts ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;color:#d8d8d8}
 .back a{color:var(--acc);font-weight:600}
 .tested{margin:10px 0 0;max-width:75ch;color:var(--mute);font-size:var(--t-m)}
 .tested a{color:var(--acc);font-weight:600}

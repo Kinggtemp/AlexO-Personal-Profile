@@ -8,8 +8,8 @@
   if (!me) return;
   var root = new URL("../", me).href;                     // .../dashboard/
   var portfolio = new URL("../AOfolio/", root).href;      // .../AOfolio/
-  // The last link leaves the dashboard for the portfolio. The old profile page (profile/) still works at its address,
-  // but is no longer in the bar. Afterword's own Profile page (Robin's demo profile) is part of the Afterword app.
+  // The last link leaves the dashboard for the portfolio. The old profile page (profile/) now leads to the portfolio.
+  // Afterword's own Profile page (Robin's demo profile) is part of the Afterword app.
   var TABS = [["overview", "Overview", root], ["afterword", "Afterword", root + "afterword/"], ["fitness", "Fitness", root + "fitness/"], ["portfolio", "Alex’s portfolio", portfolio]];
   window.DASH = { root: root, portfolio: portfolio };
 

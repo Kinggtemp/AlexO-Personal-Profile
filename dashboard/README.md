@@ -2,15 +2,23 @@
 
 Live: https://kinggtemp.github.io/AlexO-Personal-Profile/dashboard/
 
-A small dashboard that shows what I've built, opened from my portfolio. Everything runs in the browser on sample data:
-no account, no backend and no analytics (fonts come from Google Fonts).
+A small dashboard that shows what I've built, opened from my portfolio. Everything runs in the browser: no account, no
+backend and no analytics (fonts come from Google Fonts). Afterword runs on fictional data. Fitness shows a snapshot of my
+own Hevy sets, or synthetic data.
+
+## The Hevy snapshot
+
+`fitness/hevy-snapshot.json` and `AOfolio/assets/images/hevy-progress.svg` are made by a private, read-only importer
+that stays on my PC (the API key and raw records never enter this repository). The snapshot holds only the exercise
+name, the rep count, when it was downloaded, and the date and heaviest weight of each plotted session. Rules: working
+sets only (Hevy's normal and failure sets), exactly that many reps with a weight, and one point per day, the heaviest.
 
 | Tab | What it is | Data |
 | --- | --- | --- |
 | Overview | What's in the dashboard and how it's built | — |
 | Afterword | The real Afterword interface, running on an in-browser demo backend | Fictional (Robin's and Mara's collections) |
-| Fitness | Is a lift still improving or has it plateaued? Rolling least-squares trend with a 95% interval | Synthetic, from a fixed seed |
-| My profile | Who built it, with links back to the portfolio, CV and contact | Biography read live from the portfolio page |
+| Fitness | Hevy Exercise Explorer: any exercise and exact rep count, heaviest set per session, first and last five medians, best, and a rolling least-squares trend with a 95% interval | My Hevy data as a snapshot (`?source=hevy`, built by [hevy-explorer](https://github.com/Kinggtemp/hevy-explorer)), or synthetic from a fixed seed (default) |
+| Alex's portfolio | The last link in the bar: back to my portfolio. The old profile page still works at `profile/` | — |
 | Case study | How live testing caught a storage-rule privacy bug in Afterword | — |
 
 ## How it fits together
@@ -39,5 +47,5 @@ and open `/AlexO-Personal-Profile/dashboard/`.
 
 ## Not in this release
 
-Live import of my own workouts from Hevy, a hosted Afterword with accounts, and licensed cover data. None of these are
+Automatic refresh from Hevy (the explorer shows a snapshot), a hosted Afterword with accounts, and licensed cover data. None of these are
 needed for anything on this site.

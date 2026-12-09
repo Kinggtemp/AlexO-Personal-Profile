@@ -816,42 +816,9 @@ body {
 
 }
 
-/* Featured project: the media dashboard (hero) */
+/* Phones: the project squares come straight after the introduction, before the About card */
 
-.featured-dash {
-  margin-block-start: 20px;
-  padding: 16px;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-medium);
-  background-color: var(--surface-container-low);
-  color: var(--on-surface-variant);
-  display: grid;
-  gap: 6px;
+@media (max-width: 767px) {
+  .article { display: flex; flex-direction: column; }
+  .article-main { order: -1; }
 }
-
-.featured-dash-label { color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
-
-.featured-dash-title { color: var(--on-surface); }
-
-.featured-dash-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-  margin-block-start: 6px;
-}
-
-.featured-dash-links a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
-
-.featured-dash-links .featured-dash-open {
-  text-decoration: none;
-  background-color: var(--primary);
-  color: var(--on-primary);
-  padding: 10px 16px;
-  border-radius: var(--radius-small);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.featured-dash-links a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }

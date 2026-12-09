@@ -1,5 +1,5 @@
-// Media dashboard: draws the bar shared by every page (Overview, Afterword, Fitness, My profile, and a way back to the
-// portfolio) into <header id="dash" data-tab="...">. Every link is a real address, so direct links, Back, Forward and
+// Media dashboard: draws the bar shared by every page (Overview, Afterword, Fitness, and Alex's portfolio, the way back
+// to the portfolio) into <header id="dash" data-tab="...">. Every link is a real address, so direct links, Back, Forward and
 // Refresh work without any routing code. Paths are worked out from this script's own address, so the dashboard works
 // under any base path (locally, and at /AlexO-Personal-Profile/ on GitHub Pages).
 (function () {
@@ -8,7 +8,9 @@
   if (!me) return;
   var root = new URL("../", me).href;                     // .../dashboard/
   var portfolio = new URL("../AOfolio/", root).href;      // .../AOfolio/
-  var TABS = [["overview", "Overview", ""], ["afterword", "Afterword", "afterword/"], ["fitness", "Fitness", "fitness/"], ["profile", "My profile", "profile/"]];
+  // The last link leaves the dashboard for the portfolio. The old profile page (profile/) still works at its address,
+  // but is no longer in the bar. Afterword's own Profile page (Robin's demo profile) is part of the Afterword app.
+  var TABS = [["overview", "Overview", root], ["afterword", "Afterword", root + "afterword/"], ["fitness", "Fitness", root + "fitness/"], ["portfolio", "Alex’s portfolio", portfolio]];
   window.DASH = { root: root, portfolio: portfolio };
 
   function draw() {
@@ -16,10 +18,9 @@
     if (!h) return;
     var cur = h.getAttribute("data-tab");
     var tabs = TABS.map(function (t) {
-      return '<li><a href="' + root + t[2] + '"' + (t[0] === cur ? ' aria-current="page"' : "") + ">" + t[1] + "</a></li>";
+      return '<li><a href="' + t[2] + '"' + (t[0] === cur ? ' aria-current="page"' : "") + (t[0] === "portfolio" ? ' class="dash-port"' : "") + ">" + t[1] + "</a></li>";
     }).join("");
     h.innerHTML = '<div class="dash-in">' +
-      '<a class="dash-back" href="' + portfolio + '"><span aria-hidden="true">←</span> Portfolio</a>' +
       '<a class="dash-brand" href="' + root + '"><i aria-hidden="true"></i>Media dashboard</a>' +
       '<nav aria-label="Dashboard sections"><ul>' + tabs + "</ul></nav></div>";
   }

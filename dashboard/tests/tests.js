@@ -1,7 +1,7 @@
 // Media dashboard tests: the fitness statistics, and every page loaded the way a visitor would load it, at phone and
 // desktop widths. Open dashboard/tests/ from a local server or the live site. The tests only read the pages: the
 // Afterword demo's saved changes in this browser are left as they are.
-import { epley, fit, t95, generate, scan, verdict, trendAt } from "../fitness/analysis.js";
+import { epley, fit, t95, generate, scan, verdict, trendAt, repCounts, defaultReps, seriesFrom, summary, median, scanSeries } from "../fitness/analysis.js";
 
 const out = document.getElementById("out"), tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -62,8 +62,39 @@ test("Squat never plateaus: nothing is 'detected', and a 12-week window still sa
   eq(trendAt(s.sessions, 40, 12).status, "improving", "week 40");
 });
 
+test("Explorer series: one point per session at an exact rep count, x in weeks from the first session, bad rows dropped", () => {
+  const ex = { name: "Row", chart: "weight", rows: [["2026-01-15", 8, 62.5, null, null], ["2026-01-01", 8, 60, null, null], ["2026-01-01", 6, 70, null, null],
+    ["bad", 8, 70, null, null], ["2026-01-08", 8, null, null, null], ["2026-02-26", 8, 65, null, null], ["2026-02-26", 6, 72.5, null, null]] };
+  eq(JSON.stringify(repCounts(ex)), "[[6,2],[8,3]]", "rep counts with sessions"); eq(defaultReps(ex), 8, "default: the rep count with most sessions");
+  const h = seriesFrom(ex, 8);
+  eq(h.sessions.map(s => s.date).join(), "2026-01-01,2026-01-15,2026-02-26", "kept and sorted");
+  near(h.sessions[1].x, 2, 1e-9, "two weeks in"); eq(h.sessions[1].week, 3, "week number"); eq(h.total, 9, "weeks covered");
+  eq(h.sessions[2].y, 65, "plotted value is the weight"); eq(h.start, "2026-01-01", "start date"); eq(h.unit, "kg", "unit");
+  eq(seriesFrom({ chart: "weight", rows: [] }, 8).sessions.length, 0, "empty");
+  const r = scanSeries(h.sessions, 4, h.total); eq(r.weeks.length, 6, "a verdict for weeks 4 to 9"); ok(r.weeks.every(w => w === null), "too few points for any trend");
+});
+test("Explorer series without weight: most reps, longest time, furthest distance", () => {
+  const reps = seriesFrom({ chart: "reps", rows: [["2026-01-01", 8, null, null, null], ["2026-01-01", 12, null, null, null], ["2026-01-05", 10, null, null, null]] });
+  eq(reps.sessions.map(s => s.y).join(), "12,10", "most reps per session"); eq(reps.unit, "reps", "unit reps");
+  const hang = seriesFrom({ chart: "duration", rows: [["2026-01-01", null, null, 30, null], ["2026-01-08", null, null, 45, null]] });
+  eq(hang.sessions.map(s => s.y).join(), "30,45", "seconds when every set is short"); eq(hang.unit, "s", "unit s");
+  const walk = seriesFrom({ chart: "duration", rows: [["2026-01-01", null, null, 1800, null]] });
+  eq(walk.unit, "min", "minutes for long sets"); eq(walk.sessions[0].y, 30, "1800 s is 30 min");
+  const run = seriesFrom({ chart: "distance", rows: [["2026-01-01", null, null, 900, null], ["2026-01-08", null, null, 1500, 1.51]] });
+  eq(run.sessions.length, 1, "sessions without a distance are left out"); eq(run.sessions[0].y, 1.51, "km");
+});
+test("Explorer summary: session count, first and last five medians, highest and the day it was first reached", () => {
+  const ys = [40, 50, 45, 55, 50, 60, 60, 65, 60, 70, 65, 60];
+  const m = summary(ys.map((y, i) => ({ date: `2026-01-${String(i + 1).padStart(2, "0")}`, y })));
+  eq(m.n, 12, "sessions"); eq(m.early5, 50, "first five 40,50,45,55,50"); eq(m.late5, 65, "last five 70,65,60,65,60"); eq(m.max, 70, "highest");
+  eq(m.maxDate, "2026-01-10", "first day at the highest"); eq(m.overlap, false, "no overlap with 12 sessions");
+  eq(summary([{ date: "2026-01-01", y: 5 }, { date: "2026-01-02", y: 7 }]).overlap, true, "fewer than 10: the groups overlap");
+  eq(median([4, 1, 3, 2]), 2.5, "median of an even list"); eq(summary([]), null, "nothing to summarise");
+});
+
 // ---- pages ----
-const PAGES = [["", "overview"], ["afterword/", "afterword"], ["fitness/", "fitness"], ["profile/", "profile"], ["case-study/", ""]];
+// profile/ is the old profile page: no longer in the bar, but its address must keep working
+const PAGES = [["", "overview"], ["afterword/", "afterword"], ["fitness/", "fitness"], ["profile/", ""], ["case-study/", ""]];
 for (const [path, tab] of PAGES) for (const width of [1280, 375]) {
   test(`${path || "overview"} at ${width}px: dashboard bar, the right tab marked, a way back to the portfolio, no sideways scrolling`, async () => {
     const w = await open(path, width);
@@ -71,10 +102,11 @@ for (const [path, tab] of PAGES) for (const width of [1280, 375]) {
     await wait(() => d.querySelector("#dash nav a"));
     const cur = [...d.querySelectorAll('#dash [aria-current="page"]')];
     if (tab) { eq(cur.length, 1, "one current tab"); eq(new URL(cur[0].href).pathname, new URL(path, new URL("../", import.meta.url)).pathname, "current tab links to this page") }
-    else eq(cur.length, 0, "no current tab on the case study");
-    eq(d.querySelectorAll("#dash nav a").length, 4, "four tabs");
-    const back = d.querySelector(".dash-back");
-    ok(back && /\/AOfolio\/$/.test(new URL(back.href).pathname), "Portfolio link goes to /AOfolio/");
+    else eq(cur.length, 0, "no current tab on " + path);
+    const links = [...d.querySelectorAll("#dash nav a")];
+    eq(links.map(a => a.textContent).join(" | "), "Overview | Afterword | Fitness | Alex’s portfolio", "the bar's links");
+    ok(/\/AOfolio\/$/.test(new URL(links[3].href).pathname), "Alex's portfolio goes to /AOfolio/");
+    ok(!/My profile/.test(d.getElementById("dash").textContent), "no My profile in the bar");
     eq(d.querySelectorAll("h1").length, 1, "one h1");
     if (path === "afterword/") await wait(() => d.querySelector("#view .h1, #view h1") && /Afterword/.test(d.title));
     else ok(d.title.includes("Alex Bashford"), "title names the builder");
@@ -95,7 +127,7 @@ test("Every dashboard link resolves (no 404s) from every page", async () => {
   }
   eq(bad.join(", "), "", "broken links");
   const base = new URL("../", import.meta.url).pathname;
-  for (const p of ["", "afterword/", "fitness/", "profile/", "case-study/", "../AOfolio/", "../AOfolio/assets/images/Alex_Bashford_Placement_CV.docx"])
+  for (const p of ["", "afterword/", "fitness/", "case-study/", "../AOfolio/", "../AOfolio/assets/images/Alex_Bashford_Placement_CV.docx"])
     ok(seen.has(new URL(p, location.origin + base).pathname), "checked a link to " + (p || "the overview"));
 });
 
@@ -136,7 +168,80 @@ test("An interval that includes zero reads “No clear trend over this window”
   ok(!/plateau/i.test(d.getElementById("readout").textContent), "no 'plateau' verdict in the readout");
   ok(/No clear trend over this window/.test(d.getElementById("tiles").textContent), "week 40 tile");
   ok(/Synthetic data/.test(d.querySelector(".eyebrow").textContent), "synthetic label visible");
-  ok(/Live Hevy import: later release/.test(d.body.textContent), "Hevy listed as planned");
+  ok(/Automatic refresh from Hevy: later release/.test(d.body.textContent), "automatic Hevy refresh listed as planned");
+});
+
+test("Hevy explorer: a direct link opens one exercise and rep count, and the numbers match the validated results", async () => {
+  const w = await open("fitness/?source=hevy&exercise=" + encodeURIComponent("Pull Up (Weighted)") + "&reps=6&window=8");
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length);
+  const q = new URLSearchParams(w.location.search);
+  eq(q.get("source") + "|" + q.get("exercise") + "|" + q.get("reps"), "hevy|Pull Up (Weighted)|6", "settings kept in the address");
+  eq(d.getElementById("exSel").value, "Pull Up (Weighted)", "exercise picked"); eq(d.getElementById("repSel").value, "6", "reps picked");
+  ok(!d.getElementById("repWrap").hidden && d.getElementById("liftWrap").hidden, "rep picker shown, lift picker hidden");
+  // checked against the CSV export and the live API on 9 December 2026
+  eq(d.querySelectorAll("#chart circle").length, 32, "32 sessions"); eq(d.querySelectorAll("#table tbody tr").length, 32, "a table row per session");
+  const tiles = [...d.querySelectorAll("#tiles .tile b")].map(b => b.textContent);
+  eq(tiles.slice(0, 4).join(" | "), "32 | +10 kg | +10 kg | +15 kg", "sessions, first five, last five, highest (added weight)");
+  ok(/5 Oct 2026/.test(d.getElementById("tiles").textContent), "highest first reached on 5 October 2026");
+  const note = d.querySelector(".hvnote");
+  ok(!note.hidden && /left out/.test(note.textContent) && /exactly 6 reps/.test(note.textContent) && /on top of my body weight/.test(note.textContent), "explains how records became points");
+  ok(d.querySelector('.hvnote a[href="https://github.com/Kinggtemp/hevy-explorer"]'), "links to the importer code");
+  ok(/\d{4}/.test(d.getElementById("hvUpdated").textContent) && d.getElementById("hvUpdated").dateTime, "download date shown");
+  ok(/Hevy API/.test(d.querySelector(".eyebrow").textContent) && !/Synthetic data/.test([...d.querySelectorAll(".eyebrow .badge")].filter(b => !b.hidden).map(b => b.textContent).join()), "labelled as my Hevy data");
+  ok(noSideways(w), "no sideways scrolling");
+});
+
+test("Hevy explorer: the other two validated series, and changing the exercise updates the address", async () => {
+  const w = await open("fitness/?source=hevy&exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6");
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length);
+  const tiles = () => [...d.querySelectorAll("#tiles .tile b")].slice(0, 4).map(b => b.textContent).join(" | ");
+  eq(tiles(), "23 | 50 kg | 60 kg | 65 kg", "leg extension × 6");
+  const sel = d.getElementById("exSel"); sel.value = "Iso-Lateral Low Row"; sel.dispatchEvent(new w.Event("change"));
+  await wait(() => new URLSearchParams(w.location.search).get("exercise") === "Iso-Lateral Low Row");
+  const reps = d.getElementById("repSel"); if (reps.value !== "6") { reps.value = "6"; reps.dispatchEvent(new w.Event("change")) }
+  await wait(() => d.querySelectorAll("#chart circle").length === 80);
+  eq(tiles(), "80 | 55 kg | 55 kg | 60 kg", "iso-lateral low row × 6");
+  sel.value = "Pull Up"; sel.dispatchEvent(new w.Event("change"));
+  await wait(() => d.getElementById("repWrap").hidden);
+  ok(/reps$/.test(d.querySelector("#tiles .tile:nth-child(4) b").textContent), "bodyweight pull-ups compare reps");
+  ok(!new URLSearchParams(w.location.search).has("reps"), "no rep count in the address for a reps-only exercise");
+});
+
+test("The published snapshot holds only the approved fields", async () => {
+  const snap = await (await fetch(new URL("../fitness/hevy-snapshot.json", import.meta.url), { cache: "no-store" })).json();
+  eq(Object.keys(snap).sort().join(), "columns,downloaded,exercises,rule,source,timezone,units", "top-level fields");
+  eq(snap.columns.join(), "date,reps,weight_kg,duration_s,distance_km", "row columns");
+  for (const e of snap.exercises) {
+    eq(Object.keys(e).sort().join(), "chart,custom,name,rows,sessions,type,weight", "exercise fields for " + e.name);
+    ok(e.rows.every(r => r.length === 5 && /^\d{4}-\d{2}-\d{2}$/.test(r[0])), "rows are date plus four numbers: " + e.name);
+  }
+});
+
+test("Switching between my Hevy data and the synthetic demo keeps both available", async () => {
+  const w = await open("fitness/?source=hevy");
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length);
+  const demo = d.querySelector('input[name="source"][value="demo"]'); demo.click();
+  await wait(() => d.querySelectorAll("#chart circle").length === 80);
+  ok(!new URLSearchParams(w.location.search).has("source") && w.location.search.includes("lift=bench"), "address back to the demo: " + w.location.search);
+  ok(/Synthetic data/.test(d.querySelector(".eyebrow .badge:not([hidden])").textContent), "synthetic label visible");
+  ok(d.querySelector(".hvnote").hidden && !d.getElementById("liftWrap").hidden, "Hevy note hidden, lift picker back");
+  d.querySelector('input[name="source"][value="hevy"]').click();
+  await wait(() => new URLSearchParams(w.location.search).get("source") === "hevy");
+});
+
+test("The portfolio's Hevy Exercise Explorer square opens the explorer directly, with its chart as the thumbnail", async () => {
+  const html = await (await fetch(new URL("../../AOfolio/", import.meta.url), { cache: "no-store" })).text();
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const card = [...doc.querySelectorAll(".project-list .card")].find(c => /Hevy Exercise Explorer/.test(c.textContent));
+  ok(card, "square present");
+  eq(card.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/?source=hevy", "links to the explorer");
+  const img = card.querySelector("img"); eq(img.getAttribute("src"), "./assets/images/hevy-progress.svg", "thumbnail");
+  ok((await fetch(new URL("../../AOfolio/assets/images/hevy-progress.svg", import.meta.url))).ok, "thumbnail exists");
+  const titles = [...doc.querySelectorAll(".project-list .card-title")].map(t => t.textContent.trim());
+  ok(/Road Accident/.test(titles[0]), "Road Accident stays first: " + titles.join(" | "));
 });
 
 test("Fitness chart works from the keyboard: arrow keys move the week and the readout follows", async () => {

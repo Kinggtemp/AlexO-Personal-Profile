@@ -8,8 +8,6 @@
 .dash{background:#0a0a0a;border-bottom:1px solid var(--line);font:500 var(--t-m)/1.3 Inter,system-ui,sans-serif;color:var(--ink);position:relative;z-index:30}
 .dash-in{display:flex;align-items:center;gap:var(--sp4);padding:10px var(--gut);flex-wrap:wrap}
 .dash a{color:inherit;text-decoration:none}
-.dash-back{color:var(--mute)!important;display:inline-flex;align-items:center;gap:6px;padding:6px 8px;margin-left:-8px;border-radius:var(--r1)}
-.dash-back:hover{color:var(--ink)!important;background:var(--card2)}
 .dash-brand{font:700 var(--t-b)/1 Sora,Inter,sans-serif;letter-spacing:-.2px;display:inline-flex;align-items:center;gap:8px}
 .dash-brand i{width:10px;height:10px;border-radius:3px;background:var(--acc);display:inline-block}
 .dash nav{margin-left:auto}
@@ -21,9 +19,8 @@
 @media(max-width:720px){
  .dash-in{gap:6px 12px;padding:8px var(--gut) 10px}
  .dash nav{margin-left:0;width:100%}
- .dash ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .dash ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.45fr);gap:4px}
  .dash nav a{text-align:center;padding:9px 4px;font-size:var(--t-s);background:var(--card)}
- .dash-brand{margin-left:auto}
 }
 
 /* the notice above the Afterword demo */

@@ -24,7 +24,7 @@ async function fromPortfolio() {
     const cards = [...doc.querySelectorAll(".project-list .card")].map(c => ({
       kind: (c.querySelector(".card-subtitle") || {}).textContent || "", title: (c.querySelector(".card-title") || {}).textContent || "",
       href: c.querySelector("a[href]") && new URL(c.querySelector("a[href]").getAttribute("href"), portfolio).href,
-    })).filter(c => c.title.trim() && c.href && !/\/dashboard\/?$/.test(new URL(c.href).pathname));
+    })).filter(c => c.title.trim() && c.href && !/\/dashboard\/(afterword\/)?$/.test(new URL(c.href).pathname));
     proj.replaceChildren(cards.length ? el("ul", { className: "proj" }, cards.map(c => el("li", {}, el("a", { href: c.href }, [el("small", { textContent: c.kind.trim() }), el("b", { textContent: c.title.trim() })])))) : el("p", { className: "state", textContent: "No projects listed on the portfolio yet." }));
   } catch (e) {
     bio.querySelector(".mute") && bio.querySelector(".mute").remove();

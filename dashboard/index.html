@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media dashboard · Alex Bashford</title>
+<meta name="description" content="Alex Bashford's media dashboard: a working demo of Afterword, a fitness trend analysis on synthetic data, and a profile, all running in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/dash.css">
+<script src="shared/dash.js" defer></script>
+</head>
+<body class="dpage">
+<a class="skip" href="#main">Skip to content</a>
+<header class="dash" id="dash" data-tab="overview"></header>
+<main id="main" tabindex="-1">
+  <p class="eyebrow">Personal project · Alex Bashford</p>
+  <h1>One dashboard for the stories I love and the data I track</h1>
+  <p class="lead">I built this to show what I can make on my own, from the database rules to the interface. Everything runs in your browser on sample data, so you can explore straight away with no account.</p>
+  <div class="acts"><a class="btn pri" href="afterword/">Open Afterword</a><a class="btn" href="fitness/">Explore the fitness analysis</a><a class="btn" href="case-study/">Read the case study</a></div>
+
+  <section class="sec" aria-labelledby="modules">
+    <h2 id="modules">What's inside</h2>
+    <div class="cards">
+      <article class="card feat">
+        <span class="badge live">Working app · fictional sample data</span>
+        <h3><a href="afterword/">Afterword</a></h3>
+        <p>A journal for the TV, films, anime, manga, games, books and characters that mattered to you: Hall of Fame rankings, reviews, quotes and a public profile.</p>
+        <ul><li>Drag covers to rank the Hall of Fame</li><li>Open a title, rate it, add a quote</li><li>See what a public profile shares, and what it keeps private</li></ul>
+        <div class="acts"><a class="btn pri" href="afterword/">Open Afterword</a></div>
+      </article>
+      <article class="card">
+        <span class="badge syn">Interactive analysis · synthetic data</span>
+        <h3><a href="fitness/">Fitness</a></h3>
+        <p>Is this lifter's bench press still improving, or has it plateaued? A rolling trend with a 95% confidence interval, checked against generated data where the true answer is known.</p>
+        <div class="acts"><a class="btn" href="fitness/">Explore the analysis</a></div>
+      </article>
+      <article class="card">
+        <span class="badge">About the builder</span>
+        <h3><a href="profile/">My profile</a></h3>
+        <p>Who built this, what's in the dashboard, and the way back to my professional portfolio, CV and contact details.</p>
+        <div class="acts"><a class="btn" href="profile/">Open my profile</a></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec grid2" aria-labelledby="how">
+    <div>
+      <h2 id="how">How it's built</h2>
+      <ul class="facts">
+        <li><b>Plain JavaScript modules.</b> No framework and no build step, so every page is the code you can read in the repository.</li>
+        <li><b>The real Afterword interface.</b> The full app has accounts, a collection per person and private images, with database rules tested against a real Supabase project using two accounts and a signed-out visitor.</li>
+        <li><b>One interface, three backends.</b> The app talks to a small backend interface. Supabase serves it in the full app, a stand-in serves it in the automated tests, and an in-browser demo serves it here, which is why this demo needs no account.</li>
+      </ul>
+      <div class="acts"><a class="btn" href="case-study/">How a test caught a privacy bug</a></div>
+    </div>
+    <div>
+      <h2>Planned, not built yet</h2>
+      <p class="mute">These are on the roadmap. Nothing on this site depends on them.</p>
+      <div class="later">
+        <span class="badge later">Live Hevy workout import</span>
+        <span class="badge later">Hosted Afterword with a real email service</span>
+        <span class="badge later">Licensed cover and title data</span>
+        <span class="badge later">More modules: travel, learning, projects</span>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="case-study/">Case study</a><a href="../AOfolio/">Portfolio</a><span>Sample data only: no real collection, accounts or workouts are published.</span></footer>
+</body>
+</html>

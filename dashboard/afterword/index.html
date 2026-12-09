@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Afterword demo · Media dashboard · Alex Bashford</title>
+<meta name="description" content="A working demo of Afterword, a journal for the stories that shaped you, running on a fictional sample collection. Part of Alex Bashford's media dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="../shared/dash.css">
+<script src="../shared/dash.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#view" id="skip">Skip to content</a>
+<header class="dash" id="dash" data-tab="afterword"></header>
+<div class="demo-note" role="note"><p><b>Demo on fictional data.</b> No sign-in needed. Your changes stay in this browser.</p><p class="demo-try"><span>Try:</span> <a href="#hall-of-fame">rank the Hall of Fame</a> <a href="#t-d-game-lighthouse">open a title</a> <a href="#u/mara">a public profile</a></p><button type="button" data-demo-reset="1">Reset demo</button></div>
+<noscript><p class="demo-note">This demo needs JavaScript.</p></noscript>
+<div class="app" id="app">
+<aside id="side" aria-label="Afterword navigation">
+  <div class="brand"><a class="logo" href="#home"><i></i><span>Afterword</span></a><button class="icobtn" id="collapse" aria-label="Collapse sidebar" aria-expanded="true"><svg class="ico" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+  <p class="tagline">Every story leaves a mark</p>
+  <nav id="snav"></nav>
+  <p class="sfoot" id="sfoot"></p>
+</aside>
+<div id="scrim"></div>
+<div class="main">
+  <div class="top">
+    <button class="icobtn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <input class="srch" id="q" type="search" placeholder="Search your collection" aria-label="Search your collection">
+    <button class="pri" id="addBtn">Add title</button>
+  </div>
+  <div id="bar" class="sbar" role="status" hidden></div>
+  <main id="view" class="pg" tabindex="-1"></main>
+</div>
+</div>
+
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 class="full" id="dlgTitle">Add title</h2>
+  <label class="full"><span id="fTitleL">Title</span><input id="fTitle" required maxlength="120"></label>
+  <label class="full" id="fFromL">From<input id="fFrom" list="titleList" maxlength="120" placeholder="The show, game, film or book they're from"></label><datalist id="titleList"></datalist>
+  <div class="cvrow"><div class="cv" id="fCv"></div><div><span class="file" id="fFileWrap"><button type="button" tabindex="-1">Upload cover</button><input id="fFile" type="file" accept="image/*" aria-label="Upload cover image"></span><button type="button" id="fCvDel">Use generated cover</button><p id="fCvNote">JPEG, PNG or WebP. A poster or box art works best.</p></div></div>
+  <label>Category<select id="fType"></select></label>
+  <label>Status<select id="fStatus"></select></label>
+  <label>Rating (0–10)<input id="fRating" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="e.g. 9.7"></label>
+  <label>Hall of Fame rank<select id="fFav"><option value="0">Not ranked</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label>Finished on<input id="fDone" type="date"></label>
+  <label>Note<input id="fNote" maxlength="200" placeholder="Season 2, replay, etc."></label>
+  <div class="dacts"><button type="button" class="del" id="fDel">Delete</button><button type="button" id="fCancel">Cancel</button><button class="pri" id="fSave">Save</button></div>
+</form></dialog>
+<dialog id="nameDlg"><form id="nameFrm" method="dialog">
+  <h2 class="full">Your name</h2>
+  <label class="full">What should Afterword call you?<input id="nName" maxlength="40" autocomplete="given-name"></label>
+  <div class="dacts"><button type="button" id="nCancel">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+<dialog id="askDlg"><form method="dialog">
+  <h2 class="full" id="askT"></h2>
+  <p class="full" id="askP"></p>
+  <div class="dacts"><button value="cancel" id="askCancel">Cancel</button><button class="pri" value="ok" id="askOk"></button></div>
+</form></dialog>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="undoBtn">Undo</button><button id="toastX" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</body>
+</html>

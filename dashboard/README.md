@@ -19,7 +19,7 @@ sets Hevy marks "normal" count.
 | Overview | What's in the dashboard and how it's built | — |
 | Afterword | The real Afterword interface, running on an in-browser demo backend | Fictional (Robin's and Mara's collections) |
 | Fitness | Hevy Exercise Explorer: any exercise and exact rep count, heaviest set per session, first and last five medians, best, and a rolling least-squares trend with a 95% interval | My Hevy data as a snapshot (default; built by [hevy-explorer](https://github.com/Kinggtemp/hevy-explorer)), or synthetic from a fixed seed behind “How I tested the method” (`?source=demo`). Older `?source=hevy` and `?lift=` links still work |
-| Alex's portfolio | The last link in the bar: back to my portfolio. The old `profile/` address now leads there too | — |
+| My Portfolio | The last link in the bar: back to my portfolio. The old `profile/` address now leads there too | — |
 | Case study | How live testing caught a storage-rule privacy bug in Afterword | — |
 
 ## How it fits together

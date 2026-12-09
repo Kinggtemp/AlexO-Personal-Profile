@@ -305,6 +305,10 @@ test("Portfolio: contact is an email link to the Work address, with LinkedIn as 
   for (const a of doc.querySelectorAll(".social-item")) ok(a.getAttribute("aria-label"), "icon link has a name: " + a.href);
   ok(doc.querySelector('a[href="./assets/images/Alex_Bashford_Placement_CV.docx"][download]'), "CV download");
   ok((await fetch(new URL("../../AOfolio/assets/images/Alex_Bashford_Placement_CV.docx", import.meta.url))).ok, "CV file exists");
+  const pdf = doc.querySelector('a[href="./assets/images/Alex_Bashford_Placement_CV.pdf"][download]');
+  ok(pdf && /PDF/.test(pdf.textContent), "PDF CV download");
+  const r = await fetch(new URL("../../AOfolio/assets/images/Alex_Bashford_Placement_CV.pdf", import.meta.url));
+  ok(r.ok && (await r.text()).startsWith("%PDF"), "PDF CV file exists");
   ok(doc.querySelector('.hero a[href="#projects"]'), "View projects near the introduction");
 });
 

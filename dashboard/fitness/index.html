@@ -45,7 +45,7 @@
       <ul class="facts">
         <li><b>One-rep max from each session.</b> The heaviest set, converted with the Epley formula: weight × (1 + reps ÷ 30).</li>
         <li><b>A trend over a moving window.</b> A least-squares line through the sessions in the last <em>n</em> weeks, with a 95% confidence interval on its slope from Student's <em>t</em>.</li>
-        <li><b>A cautious rule.</b> Improving only if the whole interval is above zero. A plateau is flagged after two weeks in a row without clear improvement.</li>
+        <li><b>A cautious rule.</b> Improving if the whole interval is above zero, declining if it's all below. If the interval includes zero, the result is “No clear trend over this window.” A plateau is flagged after two weeks in a row without clear improvement.</li>
         <li><b>Checked against a known answer.</b> The generator sets the true plateau, so the delay and the false alarms can be measured. Short windows react fast but cry wolf; long windows are reliable but late.</li>
       </ul>
     </div>

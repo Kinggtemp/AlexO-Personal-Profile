@@ -6,7 +6,7 @@ import { LIFTS, WEEKS, scan, trendAt } from "./analysis.js";
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 1) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(d);
 const ICON = { improving: "↗", plateau: "→", declining: "↘", unknown: "?" };
-const WORD = { improving: "Improving", plateau: "Plateau", declining: "Declining", unknown: "Not enough data" };
+const WORD = { improving: "Improving", plateau: "No clear trend over this window", declining: "Declining", unknown: "Not enough data" };
 
 const q = new URLSearchParams(location.search);
 const S = { lift: LIFTS[q.get("lift")] ? q.get("lift") : "bench", window: clamp(+q.get("window") || 10, 4, 12), week: null };
@@ -30,7 +30,7 @@ function tiles() {
     R.truth ? [R.detected ? "Week " + R.detected : "Not found", R.detected ? "Plateau flagged by the method" : "The method never flagged it"] : ["—", "Nothing to find"],
     R.truth ? [R.lag != null ? R.lag + (R.lag === 1 ? " week" : " weeks") : "—", "Delay before it was flagged"] : ["—", "No delay to measure"],
     [String(R.falseAlarms), R.falseAlarms === 1 ? "False alarm (week flagged while still improving)" : "False alarms (weeks flagged while still improving)"],
-    [fmt(last.slope, 2) + " kg/wk", `Trend in week ${WEEKS}: ${WORD[last.status].toLowerCase()}`],
+    [fmt(last.slope, 2) + " kg/wk", `Trend in week ${WEEKS}. ${WORD[last.status]}`],
   ];
   $("tiles").innerHTML = t.map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("");
   $("capTitle").textContent = L.name + ": estimated one-rep max per session (kg)";

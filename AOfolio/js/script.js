@@ -53,3 +53,24 @@ $tabBtn.forEach(item => {
 
   });
 });
+
+/**
+ * Direct links to a tab: #projects, #resume and #contact open that tab and scroll to it
+ * (used by the media dashboard's profile page, and fine to share).
+ */
+
+const TAB_HASH = { "#projects": "project", "#project": "project", "#resume": "resume", "#contact": "contact" };
+
+const openTabFromHash = () => {
+  const name = TAB_HASH[location.hash.toLowerCase()];
+  const $btn = name && document.querySelector(`[data-tab-btn="${name}"]`);
+  if (!$btn) return;
+  $btn.click();
+  // scroll to the top of the tabs' column, just below the fixed top bar (the tab strip itself is sticky)
+  const $col = document.querySelector(".primary-tabs").parentElement;
+  const topBar = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--top-bar-height")) || 64;
+  window.scrollTo({ top: $col.getBoundingClientRect().top + window.scrollY - topBar });
+}
+
+window.addEventListener("hashchange", openTabFromHash);
+openTabFromHash();

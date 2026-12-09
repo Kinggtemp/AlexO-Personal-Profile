@@ -1,0 +1,38 @@
+/* Fitness page: settings, result tiles and the chart. Chart colours: blue and yellow from the validated dark palette
+   (checked for colour-blind separation and 3:1 contrast on the card surface); plateau weeks use the warning colour,
+   always with a label. */
+.ctrls{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;margin:28px 0 18px}
+.ctrls label{display:flex;flex-direction:column;gap:6px;font-size:var(--t-s);color:var(--mute);font-weight:600}
+.ctrls select{font:500 var(--t-b)/1.2 Inter,system-ui,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r1);padding:9px 12px;min-width:180px}
+.ctrls .rng{flex-direction:column}
+.ctrls .rng input{width:min(260px,70vw);accent-color:var(--acc)}
+.ctrls output{color:var(--ink);font-weight:600;font-size:var(--t-b)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;min-width:0}
+.tile b{display:block;font:700 22px/1.2 Sora,Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile span{display:block;color:var(--mute);font-size:var(--t-s);margin-top:4px}
+.chartbox{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px clamp(12px,2vw,20px) 12px}
+.chartbox figcaption{font-weight:600;margin-bottom:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:var(--t-s);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.k-dot{width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.k-line{width:18px;height:2px;background:var(--yellow)}
+.k-flag{width:14px;height:8px;border-radius:2px;background:var(--warn)}
+.k-true{width:0;height:14px;border-left:2px dashed #cfcfcf}
+.chart{position:relative;width:100%;border-radius:var(--r1);touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto}
+.chart .grid line{stroke:#2a2a2a;stroke-width:1}
+.chart .axis text{fill:var(--mute);font:12px Inter,system-ui,sans-serif}
+.chart .lbl{fill:#d4d4d4;font:600 12px Inter,system-ui,sans-serif}
+.chart .win{fill:#ffffff;opacity:.045}
+.chart .hair{stroke:#e5e5e5;stroke-width:1;opacity:.6}
+.chart .dot{fill:var(--blue);stroke:var(--card);stroke-width:2}
+.chart .dot.in{r:5}
+.chart .fitline{stroke:var(--yellow);stroke-width:2.5;fill:none}
+.chart .truth{stroke:#cfcfcf;stroke-width:2;stroke-dasharray:5 5}
+.chart .flag{fill:var(--warn)}
+.chart .noflag{fill:#2b2b2b}
+.readout{margin:10px 0 0;min-height:1.6em;color:#e5e5e5;font-variant-numeric:tabular-nums}
+.readout .st{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);margin-left:6px}
+.st.improving{color:#7ee08d}.st.plateau{color:var(--warn)}.st.declining{color:#ff9a9a}
+@media(max-width:520px){.tile{padding:12px}.tile b{font-size:19px}.ctrls select{min-width:0;width:100%}.ctrls label{flex:1 1 100%}}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case study: the privacy bug my tests agreed with · Media dashboard · Alex Bashford</title>
+<meta name="description" content="How live testing with two accounts and a signed-out visitor caught a storage-rule bug in Afterword that the automated tests missed, and how the fix was proved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/dash.css">
+<link rel="stylesheet" href="case.css">
+<script src="../shared/dash.js" defer></script>
+</head>
+<body class="dpage">
+<a class="skip" href="#main">Skip to content</a>
+<header class="dash" id="dash" data-tab=""></header>
+<main id="main" tabindex="-1" class="case">
+  <p class="eyebrow">Case study · Afterword</p>
+  <h1>The privacy bug my tests agreed with</h1>
+  <p class="lead">Afterword lets people make their collection public. Public profiles were meant to show their covers. Every automated test passed, yet nobody but the owner could see those covers. Here's how I found out, and how I proved the fix.</p>
+
+  <dl class="glance" aria-label="At a glance">
+    <div><dt>Missed by</dt><dd>Automated tests that used a stand-in for the database, and a SQL privacy check that didn't cover images</dd></div>
+    <div><dt>Found by</dt><dd>Live tests with two real accounts and a signed-out visitor, side by side</dd></div>
+    <div><dt>Cause</dt><dd>An unqualified column name in a storage rule resolved against the wrong table</dd></div>
+    <div><dt>Proof</dt><dd>A new SQL check that failed on the old rule and passes on the fixed one, then live checks in the app</dd></div>
+  </dl>
+
+  <section class="sec" aria-labelledby="what">
+    <h2 id="what">What Afterword is</h2>
+    <p>A journal for the TV, films, anime, manga, games, books and characters that mattered to you, with Hall of Fame rankings, reviews and quotes. The full app has email sign-in, a private collection for each person, private image storage and an optional public profile. It's plain JavaScript modules on Supabase: Postgres with row-level security, and a private storage bucket whose images are served through temporary signed links.</p>
+    <p>A public profile shares your name, rankings, ratings and covers. Descriptions, reviews, quotes and notes are never shared.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="arch">
+    <h2 id="arch">One interface, three backends</h2>
+    <p>The interface never talks to Supabase directly. It uses one small backend interface, and that's what made both the tests and this demo possible.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 760 330" role="img" aria-labelledby="dgT dgD"><title id="dgT">Architecture</title><desc id="dgD">The Afterword interface calls one backend interface. Three implementations serve it: Supabase in the full app (sign-in, Postgres with row-level security, private image storage with signed links), a stand-in client in the automated tests, and an in-browser demo with fictional data on this site.</desc>
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker></defs>
+        <rect x="230" y="10" width="300" height="56" rx="10" class="b acc"/><text x="380" y="34" class="t">Afterword interface</text><text x="380" y="53" class="s">app.js: pages, ranking, editing</text>
+        <line x1="380" y1="66" x2="380" y2="100" class="ln" marker-end="url(#ar)"/>
+        <rect x="200" y="102" width="360" height="56" rx="10" class="b"/><text x="380" y="126" class="t">Backend interface</text><text x="380" y="145" class="s">sign-in · entries · images · public profile</text>
+        <line x1="300" y1="158" x2="135" y2="196" class="ln" marker-end="url(#ar)"/><line x1="380" y1="158" x2="380" y2="196" class="ln" marker-end="url(#ar)"/><line x1="460" y1="158" x2="625" y2="196" class="ln" marker-end="url(#ar)"/>
+        <rect x="10" y="198" width="240" height="122" rx="10" class="b"/><text x="130" y="222" class="t">Supabase (full app)</text><text x="130" y="246" class="s">Email-link sign-in</text><text x="130" y="266" class="s">Postgres + row-level security</text><text x="130" y="286" class="s">Private storage, signed links</text><text x="130" y="306" class="s">Checked by rls-check.sql</text>
+        <rect x="260" y="198" width="240" height="122" rx="10" class="b"/><text x="380" y="222" class="t">Test stand-in</text><text x="380" y="246" class="s">Automated app tests</text><text x="380" y="266" class="s">Two accounts, failing writes,</text><text x="380" y="286" class="s">slow or unreachable database</text>
+        <rect x="510" y="198" width="240" height="122" rx="10" class="b acc"/><text x="630" y="222" class="t">In-browser demo</text><text x="630" y="246" class="s">This site: fictional data</text><text x="630" y="266" class="s">No account or network needed</text><text x="630" y="286" class="s">Same sharing rules as the</text><text x="630" y="306" class="s">real public profile</text>
+      </svg>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="bug">
+    <h2 id="bug">The bug</h2>
+    <ol class="steps">
+      <li><h3>What the tests missed</h3><p>The automated tests used a stand-in database that applied the public-image rule the way I <em>meant</em> it to work, so they checked the app against my intention, not the real rule. The SQL privacy check covered entries and profiles, but not images.</p></li>
+      <li><h3>How live testing exposed it</h3><p>I tested with account A (public profile), account B and a signed-out visitor, each in its own browser address so their sessions stayed separate. B could read A's public profile, but storage refused A's cover with "Object not found". The profile was public, so the fault had to be in the storage rule.</p></li>
+      <li><h3>The cause</h3><p>In the storage read rule, a subquery on <code>profiles</code> used a bare <code>name</code>. Inside that subquery, Postgres resolved it to <code>profiles.name</code>, the display name, instead of the image's path, so the "owner's profile is public" branch could never match.</p>
+<pre><code><span class="del">- where p.user_id::text = (storage.foldername(name))[1] and p.visibility = 'public'</span>
+<span class="add">+ where p.user_id::text = (storage.foldername(objects.name))[1] and p.visibility = 'public'</span></code></pre></li>
+      <li><h3>Proving the fix</h3>
+        <ul>
+          <li>I added image checks to the SQL privacy test first. Run against the old rule, it failed with <q>a public profile's images can't be viewed</q>, so the test could see the bug.</li>
+          <li>After the fix, the first version of the test still failed, but this time the test itself was wrong: it counted every image a visitor could see, including a real public profile's. Narrowed to the two test images, it passed.</li>
+          <li>Live checks in the app: B and the signed-out visitor both loaded A's cover, and no review, note or quote text appeared on the page.</li>
+          <li>Then A went back to private. Both saw "Profile not found", and neither could get a new image link.</li>
+        </ul></li>
+      <li><h3>A second bug on the same page</h3><p>While checking that page, B saw B's <em>own</em> image in place of A's. Both accounts had an image with the same file name, and the app cached image links by name alone. Other people's images are now cached under their owner. A new test fails on the old code and passes on the new one.</p></li>
+    </ol>
+  </section>
+
+  <section class="sec grid2" aria-labelledby="learn">
+    <div>
+      <h2 id="learn">What I took from it</h2>
+      <ul class="facts">
+        <li><b>A test double only proves what you told it.</b> Rules that live in the database have to be tested against the database.</li>
+        <li><b>Make a check fail before you trust it.</b> The new SQL check was run against the broken rule first.</li>
+        <li><b>Testing tests too.</b> One "failure" after the fix was a fault in the check, and it was found by asking what exactly it counted.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Known limits and next steps</h2>
+      <ul class="facts">
+        <li>Signed image links last 24 hours, so making a profile private stops new links, not ones already issued. A shorter lifetime is planned.</li>
+        <li>The full app has only run against a development database. Hosting with a real email service and licensed cover data come in the next stage.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="acts sec"><a class="btn pri" href="../afterword/#u/mara">See a public profile in the demo</a><a class="btn" href="../afterword/">Open Afterword</a><a class="btn" href="../">Back to the dashboard</a></div>
+</main>
+<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../">Dashboard</a><a href="../../AOfolio/">Portfolio</a></footer>
+</body>
+</html>

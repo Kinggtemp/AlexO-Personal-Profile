@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dashboard tests</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;background:#0d0d0d;color:#eee;margin:24px}
+h1{font-size:20px}
+li{margin:4px 0}.pass{color:#7ee08d}.fail{color:#ff9a9a}
+#frames{position:absolute;left:-10000px;top:0}
+#frames iframe{border:0}
+</style>
+</head>
+<body>
+<h1>Media dashboard tests</h1>
+<p id="sum">Running…</p>
+<ol id="out"></ol>
+<div id="frames" aria-hidden="true"></div>
+<script type="module" src="tests.js"></script>
+</body>
+</html>

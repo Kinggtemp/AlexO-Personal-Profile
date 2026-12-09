@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitness: has the bench press plateaued? · Media dashboard · Alex Bashford</title>
+<meta name="description" content="An interactive trend analysis on synthetic training data: is a lifter still improving, or have they plateaued? Part of Alex Bashford's media dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/dash.css">
+<link rel="stylesheet" href="fitness.css">
+<script src="../shared/dash.js" defer></script>
+<script type="module" src="fitness.js"></script>
+</head>
+<body class="dpage">
+<a class="skip" href="#main">Skip to content</a>
+<header class="dash" id="dash" data-tab="fitness"></header>
+<main id="main" tabindex="-1">
+  <p class="eyebrow">Fitness module · <span class="badge syn">Synthetic data</span></p>
+  <h1>Is this lifter still improving, or have they plateaued?</h1>
+  <p class="lead">Each dot is one session's estimated one-rep max. A line fitted to the last few weeks says whether the lift is still going up. The data is generated with a plateau at a known week, so you can see how quickly the method finds it, and how often it raises a false alarm.</p>
+
+  <form class="ctrls" id="ctrls" aria-label="Analysis settings">
+    <label>Lift <select id="lift"><option value="bench">Bench press</option><option value="deadlift">Deadlift</option><option value="squat">Squat</option></select></label>
+    <label class="rng">Trend window <input id="win" type="range" min="4" max="12" step="1" value="10" aria-describedby="winOut"><output id="winOut" for="win">10 weeks</output></label>
+  </form>
+
+  <div class="tiles" id="tiles" aria-live="polite"></div>
+
+  <figure class="chartbox">
+    <figcaption><span id="capTitle">Estimated one-rep max per session (kg)</span><span class="mute small"> · Move over the chart, or focus it and use the arrow keys, to see the trend at any week.</span></figcaption>
+    <div class="legend" aria-hidden="true">
+      <span><i class="k-dot"></i>Session estimate</span><span><i class="k-line"></i>Trend over the window</span><span><i class="k-flag"></i>Weeks flagged as a plateau</span><span><i class="k-true"></i>True plateau starts</span>
+    </div>
+    <div class="chart" id="chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Estimated one-rep max by week. Use the left and right arrow keys to move between weeks." aria-describedby="readout"></div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+    <noscript><p class="state">The chart needs JavaScript. The method is described below.</p></noscript>
+  </figure>
+
+  <details class="sec" id="tableBox"><summary>Show the data as a table</summary><div class="scroll" id="table"></div></details>
+
+  <section class="sec grid2" aria-labelledby="method">
+    <div>
+      <h2 id="method">The method</h2>
+      <ul class="facts">
+        <li><b>One-rep max from each session.</b> The heaviest set, converted with the Epley formula: weight × (1 + reps ÷ 30).</li>
+        <li><b>A trend over a moving window.</b> A least-squares line through the sessions in the last <em>n</em> weeks, with a 95% confidence interval on its slope from Student's <em>t</em>.</li>
+        <li><b>A cautious rule.</b> Improving only if the whole interval is above zero. A plateau is flagged after two weeks in a row without clear improvement.</li>
+        <li><b>Checked against a known answer.</b> The generator sets the true plateau, so the delay and the false alarms can be measured. Short windows react fast but cry wolf; long windows are reliable but late.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>About the data</h2>
+      <p>Generated in your browser from a fixed seed: two sessions a week for 40 weeks, top sets of 3 to 8 reps at 90 to 100% effort, rounded to the nearest 2.5 kg. The generator is <a href="analysis.js">in this page's code</a>.</p>
+      <p>No real training records are published here. Importing my own workouts from the Hevy app is planned for a later release.</p>
+      <p><span class="badge later">Live Hevy import: later release</span></p>
+    </div>
+  </section>
+</main>
+<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">Portfolio</a><span>Synthetic data only.</span></footer>
+</body>
+</html>

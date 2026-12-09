@@ -93,8 +93,8 @@ test("Explorer summary: session count, first and last five medians, highest and 
 });
 
 // ---- pages ----
-// profile/ is the old profile page: no longer in the bar, but its address must keep working
-const PAGES = [["", "overview"], ["afterword/", "afterword"], ["fitness/", "fitness"], ["profile/", ""], ["case-study/", ""]];
+// (the old profile/ address now leads to the portfolio: see its own test)
+const PAGES = [["", "overview"], ["afterword/", "afterword"], ["fitness/", "fitness"], ["case-study/", ""]];
 for (const [path, tab] of PAGES) for (const width of [1280, 375]) {
   test(`${path || "overview"} at ${width}px: dashboard bar, the right tab marked, a way back to the portfolio, no sideways scrolling`, async () => {
     const w = await open(path, width);
@@ -127,7 +127,7 @@ test("Every dashboard link resolves (no 404s) from every page", async () => {
   }
   eq(bad.join(", "), "", "broken links");
   const base = new URL("../", import.meta.url).pathname;
-  for (const p of ["", "afterword/", "fitness/", "case-study/", "../AOfolio/", "../AOfolio/assets/images/Alex_Bashford_Placement_CV.docx"])
+  for (const p of ["", "afterword/", "fitness/", "case-study/", "../AOfolio/"])
     ok(seen.has(new URL(p, location.origin + base).pathname), "checked a link to " + (p || "the overview"));
 });
 
@@ -223,14 +223,14 @@ test("The published snapshot holds only the approved fields", async () => {
   }
 });
 
-test("Fitness opens on the Hevy explorer; the synthetic demo sits behind “See how I tested the method”", async () => {
+test("Fitness opens on the Hevy explorer; the synthetic demo sits behind “How I tested the method”", async () => {
   const w = await open("fitness/");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   eq(d.getElementById("exSel").value, "Pull Up (Weighted)", "explorer by default");
   ok(!d.querySelector('input[name="source"]'), "no data switch");
   ok(!/Synthetic data/.test([...d.querySelectorAll(".eyebrow .badge")].filter(b => !b.hidden).map(b => b.textContent).join()), "not labelled synthetic");
-  const link = [...d.querySelectorAll("a")].find(a => a.textContent.trim() === "See how I tested the method" && a.offsetParent);
+  const link = [...d.querySelectorAll("a")].find(a => a.textContent.trim() === "How I tested the method" && a.offsetParent);
   ok(link && link.getAttribute("href") === "?source=demo", "visible secondary link to the demo");
   ok(/known week/.test(link.parentElement.textContent) && /false alarms/.test(link.parentElement.textContent), "one sentence on what the known plateau lets you check");
   ok(new URLSearchParams(w.location.search).get("exercise") === "Pull Up (Weighted)", "address names the exercise");
@@ -249,16 +249,71 @@ test("The demo still opens from its own link and from older ?lift= links, with a
   }
 });
 
-test("The portfolio's Hevy Exercise Explorer square opens the explorer directly, with its chart as the thumbnail", async () => {
-  const html = await (await fetch(new URL("../../AOfolio/", import.meta.url), { cache: "no-store" })).text();
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const card = [...doc.querySelectorAll(".project-list .card")].find(c => /Hevy Exercise Explorer/.test(c.textContent));
-  ok(card, "square present");
-  eq(card.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/", "links to the explorer, the Fitness default");
-  const img = card.querySelector("img"); eq(img.getAttribute("src"), "./assets/images/hevy-progress.svg", "thumbnail");
-  ok((await fetch(new URL("../../AOfolio/assets/images/hevy-progress.svg", import.meta.url))).ok, "thumbnail exists");
-  const titles = [...doc.querySelectorAll(".project-list .card-title")].map(t => t.textContent.trim());
-  ok(/Road Accident/.test(titles[0]), "Road Accident stays first: " + titles.join(" | "));
+// ---- the portfolio as a CV landing page ----
+const portfolioDoc = async () => new DOMParser().parseFromString(await (await fetch(new URL("../../AOfolio/", import.meta.url), { cache: "no-store" })).text(), "text/html");
+
+test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise Explorer and Afterword, each saying what, one result and what opens", async () => {
+  const doc = await portfolioDoc();
+  const main = [...doc.querySelectorAll(".project-main .card")];
+  eq(main.map(c => c.querySelector(".card-title").textContent.trim()).join(" | "), "Road Accident Analysis | Hevy Exercise Explorer | Afterword", "main cards in order");
+  for (const c of main) ok(c.querySelector(".card-what") && c.querySelector(".card-result") && /^Opens:/.test(c.querySelector(".card-opens").textContent.trim()) && c.querySelector("a.state-layer").getAttribute("aria-label").length > 20, "what, result, opens and a named link: " + c.querySelector(".card-title").textContent);
+  const [road, hevy, aw] = main;
+  ok(/about 85% accuracy/.test(road.textContent) && /0% of severe/.test(road.textContent) && /64\.6% of severe/.test(road.textContent) && /Test 3/.test(road.textContent), "Road Accident: 85% accuracy, 0% severe, 64.6% severe recall with its test");
+  ok(/team’s model/.test(road.textContent) && /My part:/.test(road.textContent), "team result and my part kept apart");
+  eq(road.querySelector("a.state-layer").getAttribute("href"), "../Roadaccidents/road-accident.html", "opens the case study");
+  ok(/Pull Up \(Weighted\)/.test(hevy.textContent) && /32 sessions/.test(hevy.textContent) && /\+10 kg added weight in 27/.test(hevy.textContent) && /\+15 kg in 5/.test(hevy.textContent), "Hevy: the verified pull-up example with added weight");
+  eq(hevy.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/?exercise=Pull+Up+%28Weighted%29&reps=6", "Hevy opens the exact chart");
+  eq(hevy.querySelector("img").getAttribute("src"), "./assets/images/hevy-pullup-6.svg", "Hevy card chart");
+  ok(hevy.querySelector('.card-links a[href="https://github.com/Kinggtemp/hevy-explorer"]'), "link to the importer code");
+  eq(aw.querySelector("a.state-layer").getAttribute("href"), "../dashboard/afterword/", "Afterword opens the journal demo");
+  ok(aw.querySelector('.card-links a[href="../dashboard/case-study/"]') && aw.querySelector('.card-links a[href="../dashboard/"]'), "routes to the case study and the whole dashboard");
+  const earlier = [...doc.querySelectorAll(".project-list-sm .card-title")].map(t => t.textContent.trim());
+  eq(earlier.length, 3, "three earlier web projects: " + earlier.join(" | "));
+  ok(/Earlier web projects/.test(doc.getElementById("earlier-heading").textContent), "earlier projects labelled");
+  for (const src of ["hevy-pullup-6.svg", "afterword-demo.png"]) ok((await fetch(new URL("../../AOfolio/assets/images/" + src, import.meta.url))).ok, src + " exists");
+});
+
+test("Portfolio card → the exact Hevy chart it shows: Pull Up (Weighted) × 6, 32 sessions, +15 kg highest", async () => {
+  const w = await open("fitness/?exercise=Pull+Up+%28Weighted%29&reps=6");
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length);
+  eq(d.getElementById("exSel").value + " × " + d.getElementById("repSel").value, "Pull Up (Weighted) × 6", "exercise and reps");
+  eq([...d.querySelectorAll("#tiles .tile b")].slice(0, 4).map(b => b.textContent).join(" | "), "32 | +10 kg | +10 kg | +15 kg", "tiles");
+  const ys = [...d.querySelectorAll("#table tbody tr td:nth-child(3)")].map(td => td.textContent);
+  eq(ys.filter(t => t.startsWith("+10 kg")).length + "/" + ys.filter(t => t.startsWith("+15 kg")).length, "27/5", "27 sessions at +10 kg and 5 at +15 kg in the table");
+});
+
+test("Portfolio: contact is an email link to the Work address, with LinkedIn as a second option; no form without a destination", async () => {
+  const doc = await portfolioDoc();
+  ok(!doc.querySelector("form"), "no form");
+  const email = [...doc.querySelectorAll("a")].find(a => a.textContent.trim() === "Email Alex");
+  ok(email, "Email Alex link");
+  const work = [...doc.querySelectorAll("a[href^='mailto:']")].find(a => /Work:/.test(a.textContent));
+  eq(new URL(email.href).pathname, new URL(work.href).pathname, "same address as the one labelled Work");
+  eq(new URL(email.href).pathname, "alexoliver1807@hotmail.com", "email destination");
+  ok([...doc.querySelectorAll(".contact-actions a")].some(a => /linkedin\.com\/in\//.test(a.href) && /LinkedIn/.test(a.textContent)), "LinkedIn as the second option");
+  for (const a of doc.querySelectorAll(".social-item")) ok(a.getAttribute("aria-label"), "icon link has a name: " + a.href);
+  ok(doc.querySelector('a[href="./assets/images/Alex_Bashford_Placement_CV.docx"][download]'), "CV download");
+  ok((await fetch(new URL("../../AOfolio/assets/images/Alex_Bashford_Placement_CV.docx", import.meta.url))).ok, "CV file exists");
+  ok(doc.querySelector('.hero a[href="#projects"]'), "View projects near the introduction");
+});
+
+test("Portfolio #projects, #resume and #contact open their tabs", async () => {
+  for (const [hash, tab] of [["#projects", "project"], ["#resume", "resume"], ["#contact", "contact"]]) {
+    const w = await open("../AOfolio/" + hash, 375, 800);
+    await wait(() => w.document.querySelector(`[data-tab-content="${tab}"].active`));
+  }
+});
+
+test("The old profile address leads to the portfolio, keeping #contact, with a link that works without scripts", async () => {
+  const w = await open("profile/#contact");
+  await wait(() => /\/AOfolio\/$/.test(w.location.pathname));
+  eq(w.location.hash, "#contact", "section kept");
+  await wait(() => w.document.querySelector('[data-tab-content="contact"].active'));
+  const doc = new DOMParser().parseFromString(await (await fetch(new URL("../profile/", import.meta.url), { cache: "no-store" })).text(), "text/html");
+  eq(doc.querySelector("main a").getAttribute("href"), "../../AOfolio/", "fallback link");
+  ok(/url=\.\.\/\.\.\/AOfolio\//.test(doc.querySelector('meta[http-equiv="refresh"]').content), "refresh fallback");
+  ok(!/UWE Bristol/.test(doc.body.textContent), "no second copy of the biography");
 });
 
 test("Fitness chart works from the keyboard: arrow keys move the week and the readout follows", async () => {
@@ -272,21 +327,73 @@ test("Fitness chart works from the keyboard: arrow keys move the week and the re
   ok(new URLSearchParams(w.location.search).get("week") === "10", "address updated");
 });
 
-test("Profile reads the biography and projects from the portfolio, without listing the dashboard twice", async () => {
-  const w = await open("profile/");
+test("Explorer: one real finding before the controls, the snapshot date, and the counts the notes explain match the snapshot", async () => {
+  const snap = await (await fetch(new URL("../fitness/hevy-snapshot.json", import.meta.url), { cache: "no-store" })).json();
+  const w = await open("fitness/");
   const d = w.document;
-  await wait(() => !d.getElementById("projects").hasAttribute("aria-busy"));
-  ok(/UWE Bristol/.test(d.getElementById("bio").textContent), "biography");
-  ok(!d.getElementById("bioSrc").hidden, "says where the biography comes from");
-  const titles = [...d.querySelectorAll("#projects .proj b")].map(b => b.textContent);
-  ok(titles.some(t => /Road Accident/i.test(t)), "Road Accident project listed: " + titles.join(" | "));
-  ok(!titles.some(t => /Media Dashboard/i.test(t)), "dashboard not listed as another project");
-  ok(/fictional and synthetic/i.test(d.getElementById("activity").parentElement.textContent), "demo activity labelled");
-  ok(d.querySelector('a[href$="Alex_Bashford_Placement_CV.docx"]'), "CV link");
-  for (const h of ["#projects", "#resume", "#contact"]) ok(d.querySelector(`a[href$="AOfolio/${h}"]`), "link to " + h);
+  await wait(() => !d.getElementById("finding").hidden && d.querySelectorAll("#chart circle").length);
+  eq(d.getElementById("findingTitle").textContent, "Pull Up (Weighted) × 6: +15 kg in 5 of 32 sessions", "finding headline");
+  ok(/\+10 kg in 27 sessions and \+15 kg in 5 sessions/.test(d.getElementById("findingText").textContent) && /added on top of my body weight/.test(d.getElementById("findingText").textContent), "finding text");
+  ok(d.getElementById("finding").compareDocumentPosition(d.getElementById("ctrls")) & Node.DOCUMENT_POSITION_FOLLOWING, "finding comes before the controls");
+  ok(/not a measure of underlying strength/.test(d.getElementById("findingNote").textContent), "no strength claim");
+  ok(d.getElementById("findingShow").hidden, "no 'show this chart' button while it is showing");
+  ok(/9 Dec 2026/.test(d.getElementById("hvSnap").textContent) && /snapshot/.test(d.querySelector(".badge.live").textContent), "snapshot date at the top");
+  const notes = d.querySelector(".counts").textContent, rows = snap.exercises.reduce((n, e) => n + e.rows.length, 0);
+  ok(notes.includes(`${snap.exercises.length} published exercises`) && notes.includes(rows.toLocaleString("en-GB") + " rows"), "notes match the snapshot: " + snap.exercises.length + " exercises, " + rows + " rows");
+  ok(/second Hevy endpoint/.test(d.body.textContent) && /checks my summarising code/.test(d.body.textContent) && !/CSV export of the same log/.test(d.body.textContent), "honest about what the CSV check covers");
+  ok(d.querySelector('.hvnote a[href="https://github.com/Kinggtemp/hevy-explorer"]'), "importer code linked");
+  const ov = await (await fetch(new URL("../", import.meta.url), { cache: "no-store" })).text();
+  ok(!/nothing else/.test(ov) && /no notes or ids/.test(ov), "overview footer describes what is published");
+  ok(/<title>Exercise explorer · Alex Bashford<\/title>/.test(await (await fetch(new URL("../fitness/", import.meta.url), { cache: "no-store" })).text()), "neutral static title for link previews");
 });
 
-// ---- run ----
+test("Explorer history: a new exercise adds a Back step; Back, Forward and Refresh keep exercise, reps, window and week", async () => {
+  const w = await open("fitness/?exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6&window=6&week=40", 375);
+  const d = () => w.document;
+  await wait(() => d().getElementById("readout").textContent.includes("–40 ("));
+  eq(d().getElementById("win").value, "6", "window from the address");
+  const sel = d().getElementById("exSel"); sel.value = "Iso-Lateral Low Row"; sel.dispatchEvent(new w.Event("change"));
+  await wait(() => new URLSearchParams(w.location.search).get("exercise") === "Iso-Lateral Low Row");
+  ok(!d().getElementById("findingShow").hidden, "a way back to the finding's chart");
+  w.history.back();
+  await wait(() => d().getElementById("exSel").value === "Leg Extension (Machine)" && d().getElementById("readout").textContent.includes("–40 ("));
+  eq([...d().querySelectorAll("#tiles .tile b")][0].textContent, "23", "leg extension again after Back");
+  w.history.forward();
+  await wait(() => d().getElementById("exSel").value === "Iso-Lateral Low Row" && d().querySelectorAll("#chart circle").length > 50);
+  const before = w.location.search; w.location.reload();
+  await wait(() => w.document.readyState === "complete" && w.document.getElementById("exSel")?.value === "Iso-Lateral Low Row" && w.document.querySelectorAll("#chart circle").length > 50);
+  eq(w.location.search, before, "refresh keeps the address");
+  ok(noSideways(w), "no sideways scrolling at 375px");
+});
+
+test("Explorer units: weighted, bodyweight, timed, distance and a sparse series each read correctly", async () => {
+  const w = await open("fitness/");
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length);
+  const pick = async name => { const s = d.getElementById("exSel"); s.value = name; s.dispatchEvent(new w.Event("change")); await wait(() => d.title.startsWith(name + " ·") || d.title.startsWith(name + " × ")); return [...d.querySelectorAll("#tiles .tile b")].map(b => b.textContent) };
+  ok((await pick("Leg Extension (Machine)"))[3].endsWith(" kg") && !d.getElementById("repWrap").hidden, "weighted: kg with a rep picker");
+  ok((await pick("Pull Up"))[3].endsWith(" reps") && d.getElementById("repWrap").hidden, "bodyweight: reps, no rep picker");
+  ok(/ (s|min)$/.test((await pick("Dead Hang"))[3]), "timed: seconds or minutes");
+  ok((await pick("Treadmill"))[3].endsWith(" km"), "distance: km");
+  const sparse = await pick("Goblet Squat");
+  eq(sparse[0], "1", "one session"); eq(sparse[4], "—", "no trend tile value");
+  ok(/no trend/.test(d.getElementById("tiles").textContent) && /fewer than 4 sessions/.test(d.getElementById("readout").textContent), "says there is too little data, not a flat trend");
+  ok(!/No clear trend/.test(d.getElementById("readout").textContent), "insufficient data is not reported as a measured flat trend");
+});
+
+test("Dashboard entrances lead to the real Hevy data: the bar's Fitness tab and both overview links", async () => {
+  const w = await open("");
+  await wait(() => w.document.querySelector("#dash nav a"));
+  const fit = [...w.document.querySelectorAll("#dash nav a")].find(a => a.textContent === "Fitness");
+  ok(/\/dashboard\/fitness\/$/.test(new URL(fit.href).pathname) && !new URL(fit.href).search, "bar links to fitness/");
+  const links = [...w.document.querySelectorAll('main a[href^="fitness/"]')].map(a => a.getAttribute("href"));
+  ok(links.filter(h => h === "fitness/").length >= 2 && links.every(h => h === "fitness/" || h === "fitness/?source=demo"), "overview links: " + links.join(", "));
+  const f = await open("fitness/");
+  await wait(() => f.document.querySelectorAll("#chart circle").length);
+  ok(/Hevy API/.test(f.document.querySelector(".badge.live").textContent) && !f.document.querySelector(".badge.live").closest("[hidden]"), "real data label");
+});
+
+// ---- run ----// ---- run ----
 let pass = 0;
 for (const [name, fn] of tests) {
   const li = document.createElement("li");

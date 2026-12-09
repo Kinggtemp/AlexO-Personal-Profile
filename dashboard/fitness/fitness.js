@@ -23,7 +23,8 @@ const src = q.get("source");
 const S = { source: src === "demo" || (src !== "hevy" && q.has("lift")) ? "demo" : "hevy", lift: LIFTS[q.get("lift")] ? q.get("lift") : "bench",
   exercise: q.get("exercise"), reps: +q.get("reps") || null, pref: null, window: null, week: null };
 S.pref = S.window = clamp(+q.get("window") || (S.source === "hevy" ? 8 : 10), 4, 12);
-const wq = +q.get("week");
+let wq = +q.get("week");             // the week from the address, used once
+const FEATURE = { exercise: "Pull Up (Weighted)", reps: 6 };   // the finding shown above the controls
 let R = null, SNAP = null, EX = null, H = null;
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, Math.round(v))) }
 const hevy = () => S.source === "hevy";
@@ -68,6 +69,7 @@ async function loadSnapshot() {
   if (!s || !Array.isArray(s.exercises) || !s.exercises.length) throw new Error("empty snapshot");
   SNAP = s;
   fillExercises();
+  finding();
   return SNAP;
 }
 const GROUPS = [["weight", "With weight: heaviest set at an exact rep count"], ["reps", "Bodyweight: most reps in a set"], ["duration", "Timed: longest set"], ["distance", "Cardio: longest distance"]];
@@ -77,6 +79,23 @@ function fillExercises() {
     return list.length ? `<optgroup label="${esc(label)}">${list.map(e => `<option value="${esc(e.name)}">${esc(e.name)} (${e.sessions} ${e.sessions === 1 ? "session" : "sessions"})</option>`).join("")}</optgroup>` : "";
   }).join("");
 }
+// One real result, worked out from the snapshot so it can't drift from the data: how many sessions reached each weight.
+function finding() {
+  const ex = SNAP.exercises.find(e => e.name === FEATURE.exercise), ss = ex ? seriesFrom(ex, FEATURE.reps).sessions : [];
+  if (ss.length < 5) return;
+  const plus = ex.type === "bodyweight_weighted" ? "+" : "", f = v => `${plus}${num(v)} kg`;
+  const levels = [...new Set(ss.map(s => s.y))].sort((a, b) => a - b), max = levels[levels.length - 1];
+  const at = v => ss.filter(s => s.y === v), top = at(max), last = ss[ss.length - 1];
+  let tail = 0; for (let i = ss.length - 1; i >= 0 && ss[i].y === last.y; i--) tail++;
+  $("findingTitle").textContent = `${ex.name} × ${FEATURE.reps}: ${f(max)} in ${top.length} of ${ss.length} sessions`;
+  $("findingText").textContent = `From ${dstr(ss[0].date)} to ${dstr(last.date)}, my heaviest set of exactly ${FEATURE.reps} reps was ` +
+    (levels.length <= 3 ? levels.map(v => `${f(v)} in ${at(v).length} ${at(v).length === 1 ? "session" : "sessions"}`).join(" and ") : `between ${f(levels[0])} and ${f(max)}`) + "." +
+    (top.length > 1 ? ` Every ${f(max)} session came between ${dstr(top[0].date)} and ${dstr(top[top.length - 1].date)}` + (last.y < max ? `; the last ${tail === 1 ? "session was" : tail + " were"} at ${f(last.y)}.` : ".") : "") +
+    (plus ? " Weights are added on top of my body weight." : "");
+  $("finding").hidden = false;
+}
+const showingFeature = () => EX && EX.name === FEATURE.exercise && S.reps === FEATURE.reps;
+
 // pick the exercise and rep count from S, falling back to a sensible choice
 function choose() {
   EX = SNAP.exercises.find(e => e.name === S.exercise) || SNAP.exercises.find(e => e.name === DEFAULT_EXERCISE) || SNAP.exercises[0];
@@ -97,11 +116,15 @@ function compute() {
     R = scanSeries(H.sessions, S.window, H.total);
   } else { S.window = S.pref; R = scan(S.lift, S.window) }
   S.week = clamp(S.week ?? (wq || R.total), Math.min(S.window, R.total), R.total);
+  wq = 0;
 }
-function saveUrl() {
+// A new exercise or rep count adds a history entry, so Back returns to the previous chart; moving the window or the
+// week only updates the current entry.
+function saveUrl(push = false) {
   const p = hevy() ? new URLSearchParams({ exercise: S.exercise, ...(S.reps ? { reps: S.reps } : {}), window: S.pref, week: S.week })
     : new URLSearchParams({ source: "demo", lift: S.lift, window: S.window, week: S.week });
-  history.replaceState(null, "", "?" + p + location.hash);
+  if ("?" + p === location.search) return;
+  history[push ? "pushState" : "replaceState"](null, "", "?" + p + location.hash);
 }
 
 // ---- page text that depends on the source ----
@@ -123,6 +146,8 @@ function frame() {
       : `Pick any exercise from my Hevy training log. Each dot is my ${what().toLowerCase()} in one session.`;
     $("hvSteps").innerHTML = steps();
     $("hvUpdated").textContent = DAY.format(new Date(SNAP.downloaded)); $("hvUpdated").dateTime = SNAP.downloaded;
+    $("hvSnap").textContent = ", " + DAY.format(new Date(SNAP.downloaded));
+    $("findingShow").hidden = showingFeature();
     $("legendDot").textContent = "Session";
   } else if (h) {
     $("repWrap").hidden = true;
@@ -229,12 +254,12 @@ function state(msg, err) {
   $("chart").innerHTML = ""; $("readout").textContent = ""; $("table").innerHTML = "";
 }
 
-function draw(all = true) { if (all) { tiles(); table() } chart(); readout(); saveUrl() }
+function draw(all = true, push = false) { if (all) { tiles(); table() } chart(); readout(); saveUrl(push) }
 function setWeek(w) { if (!R) return; const n = clamp(w, Math.min(S.window, R.total), R.total); if (n !== S.week) { S.week = n; draw(false) } }
 // a series shorter than the chosen window uses all of it; the slider keeps the choice for the next exercise
 function syncWin() { $("win").value = S.pref; $("winOut").textContent = S.window === S.pref ? S.window + " weeks" : `${S.window} weeks (all of it)` }
 
-async function show() {
+async function show(push = false) {
   frame();
   if (hevy() && !SNAP) {
     state("Loading the workout snapshot…");
@@ -243,15 +268,23 @@ async function show() {
   }
   if (hevy()) { choose(); frame() }
   if (hevy() && !H.sessions.length) { R = null; state("No sessions for this choice.", true); return }
-  compute(); syncWin(); draw();
+  compute(); syncWin(); draw(true, push);
 }
 
 function init() {
   $("lift").value = S.lift; syncWin();
   show();
   $("lift").addEventListener("change", e => { S.lift = e.target.value; S.week = null; compute(); draw() });
-  $("exSel").addEventListener("change", e => { S.exercise = e.target.value; S.reps = null; S.week = null; show() });
-  $("repSel").addEventListener("change", e => { S.reps = +e.target.value; S.week = null; show() });
+  $("exSel").addEventListener("change", e => { S.exercise = e.target.value; S.reps = null; S.week = null; show(true) });
+  $("repSel").addEventListener("change", e => { S.reps = +e.target.value; S.week = null; show(true) });
+  $("findingShow").addEventListener("click", () => { S.exercise = FEATURE.exercise; S.reps = FEATURE.reps; S.week = null; show(true); $("chart").focus() });
+  // Back and Forward between charts: read the settings from the address again
+  addEventListener("popstate", () => {
+    if (!hevy()) return;
+    const p = new URLSearchParams(location.search);
+    S.exercise = p.get("exercise"); S.reps = +p.get("reps") || null; S.pref = clamp(+p.get("window") || 8, 4, 12);
+    S.week = null; wq = +p.get("week"); show();
+  });
   $("win").addEventListener("input", e => { if (!R) return; S.pref = +e.target.value; compute(); syncWin(); draw() });
   $("ctrls").addEventListener("submit", e => e.preventDefault());
   const box = $("chart");

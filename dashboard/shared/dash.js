@@ -1,4 +1,4 @@
-// Media dashboard: draws the bar shared by every page (Overview, Afterword, Fitness, and Alex's portfolio, the way back
+// Media dashboard: draws the bar shared by every page (Overview, Afterword, Fitness, and My Portfolio, the way back
 // to the portfolio) into <header id="dash" data-tab="...">. Every link is a real address, so direct links, Back, Forward and
 // Refresh work without any routing code. Paths are worked out from this script's own address, so the dashboard works
 // under any base path (locally, and at /AlexO-Personal-Profile/ on GitHub Pages).
@@ -10,7 +10,7 @@
   var portfolio = new URL("../AOfolio/", root).href;      // .../AOfolio/
   // The last link leaves the dashboard for the portfolio. The old profile page (profile/) now leads to the portfolio.
   // Afterword's own Profile page (Robin's demo profile) is part of the Afterword app.
-  var TABS = [["overview", "Overview", root], ["afterword", "Afterword", root + "afterword/"], ["fitness", "Fitness", root + "fitness/"], ["portfolio", "Alex’s portfolio", portfolio]];
+  var TABS = [["overview", "Overview", root], ["afterword", "Afterword", root + "afterword/"], ["fitness", "Fitness", root + "fitness/"], ["portfolio", "My Portfolio", portfolio]];
   window.DASH = { root: root, portfolio: portfolio };
 
   function draw() {

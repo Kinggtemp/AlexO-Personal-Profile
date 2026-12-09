@@ -104,8 +104,8 @@ for (const [path, tab] of PAGES) for (const width of [1280, 375]) {
     if (tab) { eq(cur.length, 1, "one current tab"); eq(new URL(cur[0].href).pathname, new URL(path, new URL("../", import.meta.url)).pathname, "current tab links to this page") }
     else eq(cur.length, 0, "no current tab on " + path);
     const links = [...d.querySelectorAll("#dash nav a")];
-    eq(links.map(a => a.textContent).join(" | "), "Overview | Afterword | Fitness | Alex’s portfolio", "the bar's links");
-    ok(/\/AOfolio\/$/.test(new URL(links[3].href).pathname), "Alex's portfolio goes to /AOfolio/");
+    eq(links.map(a => a.textContent).join(" | "), "Overview | Afterword | Fitness | My Portfolio", "the bar's links");
+    ok(/\/AOfolio\/$/.test(new URL(links[3].href).pathname), "My Portfolio goes to /AOfolio/");
     ok(!/My profile/.test(d.getElementById("dash").textContent), "no My profile in the bar");
     eq(d.querySelectorAll("h1").length, 1, "one h1");
     if (path === "afterword/") await wait(() => d.querySelector("#view .h1, #view h1") && /Afterword/.test(d.title));
@@ -283,11 +283,21 @@ test("Portfolio card → the exact Hevy chart it shows: Pull Up (Weighted) × 6,
   eq(ys.filter(t => t.startsWith("+10 kg")).length + "/" + ys.filter(t => t.startsWith("+15 kg")).length, "27/5", "27 sessions at +10 kg and 5 at +15 kg in the table");
 });
 
+test("First person: pages say My Portfolio and never call Alex by name in link labels", async () => {
+  const pages = ["../../AOfolio/", "../", "../fitness/", "../case-study/", "../profile/", "../../Roadaccidents/road-accident.html"];
+  for (const p of pages) {
+    const html = await (await fetch(new URL(p, import.meta.url), { cache: "no-store" })).text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    ok(!/Alex[’']s portfolio|Email Alex|Back to Alex/i.test(html), "no third-person link wording on " + p);
+    if (p !== "../../AOfolio/") ok([...doc.querySelectorAll("a")].some(a => /My Portfolio/.test(a.textContent) && /\/AOfolio\/(index\.html)?$/.test(new URL(a.getAttribute("href"), new URL(p, import.meta.url)).pathname)), "a My Portfolio link to /AOfolio/ on " + p);
+  }
+});
+
 test("Portfolio: contact is an email link to the Work address, with LinkedIn as a second option; no form without a destination", async () => {
   const doc = await portfolioDoc();
   ok(!doc.querySelector("form"), "no form");
-  const email = [...doc.querySelectorAll("a")].find(a => a.textContent.trim() === "Email Alex");
-  ok(email, "Email Alex link");
+  const email = [...doc.querySelectorAll("a")].find(a => a.textContent.trim() === "Email me");
+  ok(email, "Email me link");
   const work = [...doc.querySelectorAll("a[href^='mailto:']")].find(a => /Work:/.test(a.textContent));
   eq(new URL(email.href).pathname, new URL(work.href).pathname, "same address as the one labelled Work");
   eq(new URL(email.href).pathname, "alexoliver1807@hotmail.com", "email destination");

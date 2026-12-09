@@ -128,6 +128,17 @@ test("Fitness settings come from the address, so a link or a refresh shows the s
   ok(d.querySelectorAll("#table tbody tr").length === 80, "table view has every session");
 });
 
+test("An interval that includes zero reads “No clear trend over this window”, never 'plateau'", async () => {
+  const w = await open("fitness/?lift=bench&window=10&week=30"); // slope +0.41, interval −0.05 to +0.86
+  const d = w.document;
+  await wait(() => d.getElementById("readout").textContent.includes("Week 30"));
+  ok(/No clear trend over this window/.test(d.getElementById("readout").textContent), "readout: " + d.getElementById("readout").textContent);
+  ok(!/plateau/i.test(d.getElementById("readout").textContent), "no 'plateau' verdict in the readout");
+  ok(/No clear trend over this window/.test(d.getElementById("tiles").textContent), "week 40 tile");
+  ok(/Synthetic data/.test(d.querySelector(".eyebrow").textContent), "synthetic label visible");
+  ok(/Live Hevy import: later release/.test(d.body.textContent), "Hevy listed as planned");
+});
+
 test("Fitness chart works from the keyboard: arrow keys move the week and the readout follows", async () => {
   const w = await open("fitness/?lift=bench&window=10&week=40");
   const d = w.document, c = d.getElementById("chart");

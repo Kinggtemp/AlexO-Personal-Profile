@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fitness: has the bench press plateaued? · Media dashboard · Alex Bashford</title>
-<meta name="description" content="An interactive trend analysis on synthetic training data: is a lifter still improving, or have they plateaued? Part of Alex Bashford's media dashboard.">
+<title>Exercise explorer · Alex Bashford</title>
+<meta name="description" content="Alex Bashford's exercise explorer: every exercise in his Hevy training log, read with a read-only API importer and checked against a CSV export. Heaviest set per session at an exact rep count, with a rolling trend.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/dash.css">
@@ -16,19 +16,17 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="dash" id="dash" data-tab="fitness"></header>
 <main id="main" tabindex="-1">
-  <p class="eyebrow">Fitness module · <span class="badge syn" data-source="demo">Synthetic data</span><span class="badge live" data-source="hevy" hidden>My training · Hevy API</span></p>
-  <h1 id="h1">Is this lifter still improving, or have they plateaued?</h1>
-  <p class="lead" data-source="demo">Each dot is one session's estimated one-rep max. A line fitted to the last few weeks says whether the lift is still going up. The data is generated with a plateau at a known week, so you can see how quickly the method finds it, and how often it raises a false alarm.</p>
-  <p class="lead" data-source="hevy" hidden><span id="hvLead">Pick an exercise and an exact rep count. Each dot is one session from my own training log in the Hevy app.</span> A line fitted to the last few weeks says whether it's still going up.</p>
+  <p class="back" data-source="demo" hidden><a href="./">← Back to my training data</a></p>
+  <p class="eyebrow"><span data-source="hevy">Exercise explorer · <span id="hvCount">every exercise</span> · </span><span data-source="demo" hidden>How I tested the method · </span><span class="badge syn" data-source="demo" hidden>Synthetic data</span><span class="badge live" data-source="hevy">My training · Hevy API</span></p>
+  <h1 id="h1">Exercise explorer</h1>
+  <p class="lead" data-source="demo" hidden>Each dot is one session's estimated one-rep max. A line fitted to the last few weeks says whether the lift is still going up. The data is generated with a plateau at a known week, so you can see how quickly the method finds it, and how often it raises a false alarm.</p>
+  <p class="lead" data-source="hevy"><span id="hvLead">Pick an exercise and an exact rep count. Each dot is one session from my own training log in the Hevy app.</span> A line fitted to the last few weeks says whether it's still going up.</p>
+  <p class="tested" data-source="hevy"><a href="?source=demo">See how I tested the method</a>. The test data has a plateau planted at a known week, so you can check how long the method takes to detect it and how many false alarms it raises.</p>
 
   <form class="ctrls" id="ctrls" aria-label="Analysis settings">
-    <fieldset class="seg"><legend>Data</legend>
-      <label><input type="radio" name="source" value="hevy"><span>My Hevy data</span></label>
-      <label><input type="radio" name="source" value="demo" checked><span>Synthetic demo</span></label>
-    </fieldset>
-    <label id="exWrap" data-source="hevy" hidden>Exercise <select id="exSel"></select></label>
-    <label id="repWrap" data-source="hevy" hidden>Exact reps <select id="repSel"></select></label>
-    <label id="liftWrap">Lift <select id="lift"><option value="bench">Bench press</option><option value="deadlift">Deadlift</option><option value="squat">Squat</option></select></label>
+    <label id="exWrap" data-source="hevy">Exercise <select id="exSel"></select></label>
+    <label id="repWrap" data-source="hevy">Exact reps <select id="repSel"></select></label>
+    <label id="liftWrap" hidden>Lift <select id="lift"><option value="bench">Bench press</option><option value="deadlift">Deadlift</option><option value="squat">Squat</option></select></label>
     <label class="rng">Trend window <input id="win" type="range" min="4" max="12" step="1" value="10" aria-describedby="winOut"><output id="winOut" for="win">10 weeks</output></label>
   </form>
 
@@ -41,7 +39,7 @@
     </div>
     <div class="chart" id="chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Values by week. Use the left and right arrow keys to move between weeks." aria-describedby="readout"></div>
     <p class="readout" id="readout" aria-live="polite"></p>
-    <div class="hvnote" data-source="hevy" hidden>
+    <div class="hvnote" data-source="hevy">
       <h2 class="h3">From Hevy records to these points</h2>
       <ol id="hvSteps"></ol>
       <p class="small">Downloaded from Hevy on <time id="hvUpdated">–</time>: a copy from that day, not a live connection. Published for each session: the exercise, date, reps and weight, plus duration and distance for timed exercises. Notes, workout names, times and ids stay private.</p>
@@ -55,21 +53,21 @@
     <div>
       <h2 id="method">The method</h2>
       <ul class="facts">
-        <li data-source="demo"><b>One-rep max from each session.</b> The heaviest set, converted with the Epley formula: weight × (1 + reps ÷ 30).</li>
-        <li data-source="hevy" hidden><b>Like for like.</b> Every point is a set of the same number of reps, so the weights compare directly, with no formula. Exercises logged without weight compare reps, time or distance instead.</li>
+        <li data-source="demo" hidden><b>One-rep max from each session.</b> The heaviest set, converted with the Epley formula: weight × (1 + reps ÷ 30).</li>
+        <li data-source="hevy"><b>Like for like.</b> Every point is a set of the same number of reps, so the weights compare directly, with no formula. Exercises logged without weight compare reps, time or distance instead.</li>
         <li><b>A trend over a moving window.</b> A least-squares line through the sessions in the last <em>n</em> weeks, with a 95% confidence interval on its slope from Student's <em>t</em>.</li>
         <li><b>A cautious rule.</b> Improving if the whole interval is above zero, declining if it's all below. If the interval includes zero, the result is “No clear trend over this window.” A plateau is flagged after two weeks in a row without clear improvement.</li>
-        <li data-source="demo"><b>Checked against a known answer.</b> The generator sets the true plateau, so the delay and the false alarms can be measured. Short windows react fast but cry wolf; long windows are reliable but late.</li>
-        <li data-source="hevy" hidden><b>Tested on synthetic data first.</b> The same method is checked on generated data with a known plateau: switch to the synthetic demo to see how quickly it finds it.</li>
+        <li data-source="demo" hidden><b>Checked against a known answer.</b> The generator sets the true plateau, so the delay and the false alarms can be measured. Short windows react fast but cry wolf; long windows are reliable but late.</li>
+        <li data-source="hevy"><b>Tested on synthetic data first.</b> Before I used it on my own training, I checked the method against generated data where the right answer is known: <a href="?source=demo">the test</a>.</li>
       </ul>
     </div>
     <div>
       <h2>About the data</h2>
-      <div data-source="demo">
+      <div data-source="demo" hidden>
         <p>Generated in your browser from a fixed seed: two sessions a week for 40 weeks, top sets of 3 to 8 reps at 90 to 100% effort, rounded to the nearest 2.5 kg. The generator is <a href="analysis.js">in this page's code</a>.</p>
-        <p>No real training records are used in this view. <a href="?source=hevy">See my own training from Hevy</a>.</p>
+        <p>No real training records are used in this view. <a href="./">Back to my own training from Hevy</a>.</p>
       </div>
-      <div data-source="hevy" hidden>
+      <div data-source="hevy">
         <p>My own workouts since July 2025, read from the official Hevy API by a read-only importer. Its code and tests are public: <a href="https://github.com/Kinggtemp/hevy-explorer">github.com/Kinggtemp/hevy-explorer</a>. The API key and the raw records stay on my PC; this page loads a snapshot of the values it plots.</p>
         <p><b>Checked twice.</b> On 9 December 2026 all 2,215 published rows matched a CSV export of the same log, and three series matched a second Hevy endpoint (exercise history). The one difference found, an exercise Hevy renamed, is now handled.</p>
       </div>
@@ -77,6 +75,6 @@
     </div>
   </section>
 </main>
-<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">Portfolio</a><span data-source="demo">Synthetic data in this view.</span><span data-source="hevy" hidden>My Hevy data, as a snapshot.</span><a data-source="hevy" hidden href="https://github.com/Kinggtemp/hevy-explorer">Importer code</a></footer>
+<footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">Portfolio</a><span data-source="demo" hidden>Synthetic data in this view.</span><span data-source="hevy">My Hevy data, as a snapshot.</span><a data-source="hevy" href="https://github.com/Kinggtemp/hevy-explorer">Importer code</a><a data-source="hevy" href="?source=demo">How I tested the method</a></footer>
 </body>
 </html>

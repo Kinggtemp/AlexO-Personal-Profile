@@ -47,9 +47,9 @@ function activity() {
   ]);
   const fit = el("article", { className: "card" }, [
     el("span", { className: "badge syn", textContent: "Fitness · synthetic" }),
-    el("h3", {}, el("a", { href: "../fitness/", textContent: LIFTS.bench.name + " trend" })),
+    el("h3", {}, el("a", { href: "../fitness/?source=demo", textContent: LIFTS.bench.name + " trend" })),
     el("p", { textContent: `The true plateau starts in week ${f.truth}. With a 10-week window the method flags it in week ${f.detected}, ${f.lag} weeks later, with ${f.falseAlarms} false alarms. Trend in week 40: ${last.slope.toFixed(2)} kg a week.` }),
-    el("div", { className: "acts" }, el("a", { className: "btn", href: "../fitness/?lift=bench&window=10", textContent: "Explore the analysis" })),
+    el("div", { className: "acts" }, el("a", { className: "btn", href: "../fitness/?source=demo&lift=bench&window=10", textContent: "Explore the analysis" })),
   ]);
   const cs = el("article", { className: "card" }, [
     el("span", { className: "badge", textContent: "How it was built" }),

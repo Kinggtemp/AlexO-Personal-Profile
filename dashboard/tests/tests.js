@@ -171,12 +171,14 @@ test("An interval that includes zero reads “No clear trend over this window”
   ok(/Automatic refresh from Hevy: later release/.test(d.body.textContent), "automatic Hevy refresh listed as planned");
 });
 
-test("Hevy explorer: a direct link opens one exercise and rep count, and the numbers match the validated results", async () => {
+test("Hevy explorer: an older ?source=hevy link still opens the exercise and rep count, and the numbers match the validated results", async () => {
   const w = await open("fitness/?source=hevy&exercise=" + encodeURIComponent("Pull Up (Weighted)") + "&reps=6&window=8");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   const q = new URLSearchParams(w.location.search);
-  eq(q.get("source") + "|" + q.get("exercise") + "|" + q.get("reps"), "hevy|Pull Up (Weighted)|6", "settings kept in the address");
+  eq(q.get("exercise") + "|" + q.get("reps") + "|" + q.get("window"), "Pull Up (Weighted)|6|8", "settings kept in the address");
+  eq(d.getElementById("h1").textContent, "Pull Up (Weighted) × 6", "heading names the exercise");
+  ok(d.title.startsWith("Pull Up (Weighted) × 6 · Exercise explorer"), "tab title names the exercise: " + d.title);
   eq(d.getElementById("exSel").value, "Pull Up (Weighted)", "exercise picked"); eq(d.getElementById("repSel").value, "6", "reps picked");
   ok(!d.getElementById("repWrap").hidden && d.getElementById("liftWrap").hidden, "rep picker shown, lift picker hidden");
   // checked against the CSV export and the live API on 9 December 2026
@@ -193,7 +195,7 @@ test("Hevy explorer: a direct link opens one exercise and rep count, and the num
 });
 
 test("Hevy explorer: the other two validated series, and changing the exercise updates the address", async () => {
-  const w = await open("fitness/?source=hevy&exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6");
+  const w = await open("fitness/?exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   const tiles = () => [...d.querySelectorAll("#tiles .tile b")].slice(0, 4).map(b => b.textContent).join(" | ");
@@ -203,10 +205,12 @@ test("Hevy explorer: the other two validated series, and changing the exercise u
   const reps = d.getElementById("repSel"); if (reps.value !== "6") { reps.value = "6"; reps.dispatchEvent(new w.Event("change")) }
   await wait(() => d.querySelectorAll("#chart circle").length === 80);
   eq(tiles(), "80 | 55 kg | 55 kg | 60 kg", "iso-lateral low row × 6");
+  ok(d.title.startsWith("Iso-Lateral Low Row × 6 ·") && d.getElementById("h1").textContent === "Iso-Lateral Low Row × 6", "title follows the exercise: " + d.title);
   sel.value = "Pull Up"; sel.dispatchEvent(new w.Event("change"));
   await wait(() => d.getElementById("repWrap").hidden);
   ok(/reps$/.test(d.querySelector("#tiles .tile:nth-child(4) b").textContent), "bodyweight pull-ups compare reps");
   ok(!new URLSearchParams(w.location.search).has("reps"), "no rep count in the address for a reps-only exercise");
+  ok(d.title.startsWith("Pull Up · Exercise explorer"), "no rep count in the title either: " + d.title);
 });
 
 test("The published snapshot holds only the approved fields", async () => {
@@ -219,17 +223,30 @@ test("The published snapshot holds only the approved fields", async () => {
   }
 });
 
-test("Switching between my Hevy data and the synthetic demo keeps both available", async () => {
-  const w = await open("fitness/?source=hevy");
+test("Fitness opens on the Hevy explorer; the synthetic demo sits behind “See how I tested the method”", async () => {
+  const w = await open("fitness/");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
-  const demo = d.querySelector('input[name="source"][value="demo"]'); demo.click();
-  await wait(() => d.querySelectorAll("#chart circle").length === 80);
-  ok(!new URLSearchParams(w.location.search).has("source") && w.location.search.includes("lift=bench"), "address back to the demo: " + w.location.search);
-  ok(/Synthetic data/.test(d.querySelector(".eyebrow .badge:not([hidden])").textContent), "synthetic label visible");
-  ok(d.querySelector(".hvnote").hidden && !d.getElementById("liftWrap").hidden, "Hevy note hidden, lift picker back");
-  d.querySelector('input[name="source"][value="hevy"]').click();
-  await wait(() => new URLSearchParams(w.location.search).get("source") === "hevy");
+  eq(d.getElementById("exSel").value, "Pull Up (Weighted)", "explorer by default");
+  ok(!d.querySelector('input[name="source"]'), "no data switch");
+  ok(!/Synthetic data/.test([...d.querySelectorAll(".eyebrow .badge")].filter(b => !b.hidden).map(b => b.textContent).join()), "not labelled synthetic");
+  const link = [...d.querySelectorAll("a")].find(a => a.textContent.trim() === "See how I tested the method" && a.offsetParent);
+  ok(link && link.getAttribute("href") === "?source=demo", "visible secondary link to the demo");
+  ok(/known week/.test(link.parentElement.textContent) && /false alarms/.test(link.parentElement.textContent), "one sentence on what the known plateau lets you check");
+  ok(new URLSearchParams(w.location.search).get("exercise") === "Pull Up (Weighted)", "address names the exercise");
+});
+
+test("The demo still opens from its own link and from older ?lift= links, with a way back", async () => {
+  for (const path of ["fitness/?source=demo", "fitness/?lift=bench&window=10&week=30"]) {
+    const w = await open(path);
+    const d = w.document;
+    await wait(() => d.querySelectorAll("#chart circle").length === 80);
+    ok(/Synthetic data/.test(d.querySelector(".eyebrow .badge:not([hidden])").textContent), path + ": synthetic label visible");
+    ok(!d.getElementById("liftWrap").hidden && d.getElementById("exWrap").hidden && d.querySelector(".hvnote").hidden, path + ": lift picker shown, explorer hidden");
+    const back = d.querySelector(".back a"); ok(back && !back.closest("[hidden]") && back.getAttribute("href") === "./", path + ": link back to my training data");
+    ok(/^How I tested the method/.test(d.title), path + ": title " + d.title);
+    eq(new URLSearchParams(w.location.search).get("source"), "demo", path + ": address marks the demo");
+  }
 });
 
 test("The portfolio's Hevy Exercise Explorer square opens the explorer directly, with its chart as the thumbnail", async () => {
@@ -237,7 +254,7 @@ test("The portfolio's Hevy Exercise Explorer square opens the explorer directly,
   const doc = new DOMParser().parseFromString(html, "text/html");
   const card = [...doc.querySelectorAll(".project-list .card")].find(c => /Hevy Exercise Explorer/.test(c.textContent));
   ok(card, "square present");
-  eq(card.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/?source=hevy", "links to the explorer");
+  eq(card.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/", "links to the explorer, the Fitness default");
   const img = card.querySelector("img"); eq(img.getAttribute("src"), "./assets/images/hevy-progress.svg", "thumbnail");
   ok((await fetch(new URL("../../AOfolio/assets/images/hevy-progress.svg", import.meta.url))).ok, "thumbnail exists");
   const titles = [...doc.querySelectorAll(".project-list .card-title")].map(t => t.textContent.trim());

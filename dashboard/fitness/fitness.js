@@ -1,7 +1,8 @@
 // Fitness page: draws the analysis from analysis.js, on either of two sources:
-//   - the synthetic demo (default): ?lift=bench&window=10&week=30
-//   - the exercise explorer over my own training, from a Hevy API snapshot:
-//     ?source=hevy&exercise=Pull%20Up%20(Weighted)&reps=6&window=8&week=30
+//   - the exercise explorer over my own training, from a Hevy API snapshot (default):
+//     ?exercise=Pull%20Up%20(Weighted)&reps=6&window=8&week=30
+//   - the synthetic demo that tests the method against a known plateau: ?source=demo&lift=bench&window=10&week=30
+// Older links keep working: ?source=hevy&… opens the explorer, and ?lift=… without a source opens the demo.
 // The settings live in the address, so a link or a refresh shows the same view. They replace the current history
 // entry rather than adding one, so Back leaves the page instead of stepping through every slider position.
 import { LIFTS, WEEKS, scan, trendAt, repCounts, defaultReps, seriesFrom, summary, scanSeries } from "./analysis.js";
@@ -18,7 +19,8 @@ const REPO = "https://github.com/Kinggtemp/hevy-explorer";
 const DEFAULT_EXERCISE = "Pull Up (Weighted)";
 
 const q = new URLSearchParams(location.search);
-const S = { source: q.get("source") === "hevy" ? "hevy" : "demo", lift: LIFTS[q.get("lift")] ? q.get("lift") : "bench",
+const src = q.get("source");
+const S = { source: src === "demo" || (src !== "hevy" && q.has("lift")) ? "demo" : "hevy", lift: LIFTS[q.get("lift")] ? q.get("lift") : "bench",
   exercise: q.get("exercise"), reps: +q.get("reps") || null, pref: null, window: null, week: null };
 S.pref = S.window = clamp(+q.get("window") || (S.source === "hevy" ? 8 : 10), 4, 12);
 const wq = +q.get("week");
@@ -97,8 +99,8 @@ function compute() {
   S.week = clamp(S.week ?? (wq || R.total), Math.min(S.window, R.total), R.total);
 }
 function saveUrl() {
-  const p = hevy() ? new URLSearchParams({ source: "hevy", exercise: S.exercise, ...(S.reps ? { reps: S.reps } : {}), window: S.pref, week: S.week })
-    : new URLSearchParams({ lift: S.lift, window: S.window, week: S.week });
+  const p = hevy() ? new URLSearchParams({ exercise: S.exercise, ...(S.reps ? { reps: S.reps } : {}), window: S.pref, week: S.week })
+    : new URLSearchParams({ source: "demo", lift: S.lift, window: S.window, week: S.week });
   history.replaceState(null, "", "?" + p + location.hash);
 }
 
@@ -107,26 +109,28 @@ function frame() {
   const h = hevy();
   document.body.classList.toggle("is-hevy", h);
   for (const el of document.querySelectorAll("[data-source]")) el.hidden = el.dataset.source !== S.source;
-  for (const b of document.querySelectorAll('input[name="source"]')) b.checked = b.value === S.source;
   $("liftWrap").hidden = h;
   if (h && EX) {
     $("repWrap").hidden = EX.chart !== "weight";
-    $("h1").textContent = `Exercise explorer: ${SNAP.exercises.length} exercises from my Hevy training log`;
-    document.title = `Exercise explorer: ${EX.name} · Media dashboard · Alex Bashford`;
+    // the heading and the browser tab name the selected exercise and rep count
+    const title = EX.name + (S.reps ? ` × ${S.reps}` : "");
+    $("h1").textContent = title;
+    $("hvCount").textContent = `${SNAP.exercises.length} exercises`;
+    document.title = `${title} · Exercise explorer · Alex Bashford`;
     $("capTitle").textContent = `${EX.name}: ${what().toLowerCase()}, per session (${unit()})`;
     $("hvLead").textContent = EX.chart === "weight"
-      ? `Pick an exercise and an exact rep count. Each dot is my ${added() ? "most added weight" : "heaviest set"} at exactly that many reps in one session, so the weights compare like for like.`
-      : `Pick an exercise. Each dot is my ${what().toLowerCase()} in one session.`;
+      ? `Pick any exercise from my Hevy training log and an exact rep count. Each dot is my ${added() ? "most added weight" : "heaviest set"} at exactly that many reps in one session, so the weights compare like for like.`
+      : `Pick any exercise from my Hevy training log. Each dot is my ${what().toLowerCase()} in one session.`;
     $("hvSteps").innerHTML = steps();
     $("hvUpdated").textContent = DAY.format(new Date(SNAP.downloaded)); $("hvUpdated").dateTime = SNAP.downloaded;
     $("legendDot").textContent = "Session";
   } else if (h) {
     $("repWrap").hidden = true;
-    $("h1").textContent = "Exercise explorer: my Hevy training log";
-    document.title = "Exercise explorer · Media dashboard · Alex Bashford";
+    $("h1").textContent = "Exercise explorer";
+    document.title = "Exercise explorer · Alex Bashford";
   } else {
     $("h1").textContent = "Is this lifter still improving, or have they plateaued?";
-    document.title = "Fitness: has the bench press plateaued? · Media dashboard · Alex Bashford";
+    document.title = "How I tested the method: has the bench press plateaued? · Media dashboard · Alex Bashford";
     $("legendDot").textContent = "Session estimate";
   }
 }
@@ -235,7 +239,7 @@ async function show() {
   if (hevy() && !SNAP) {
     state("Loading the workout snapshot…");
     try { await loadSnapshot() }
-    catch (e) { R = null; state(`Couldn't load my workout snapshot just now. Reload to try again, or <a href="?lift=bench">explore the synthetic demo</a>.`, true); return }
+    catch (e) { R = null; state(`Couldn't load my workout snapshot just now. Reload to try again, or <a href="?source=demo">see how I tested the method</a>.`, true); return }
   }
   if (hevy()) { choose(); frame() }
   if (hevy() && !H.sessions.length) { R = null; state("No sessions for this choice.", true); return }
@@ -245,10 +249,6 @@ async function show() {
 function init() {
   $("lift").value = S.lift; syncWin();
   show();
-  for (const b of document.querySelectorAll('input[name="source"]')) b.addEventListener("change", e => {
-    if (!e.target.checked) return;
-    S.source = e.target.value; S.pref = S.source === "hevy" ? 8 : 10; S.week = null; show();
-  });
   $("lift").addEventListener("change", e => { S.lift = e.target.value; S.week = null; compute(); draw() });
   $("exSel").addEventListener("change", e => { S.exercise = e.target.value; S.reps = null; S.week = null; show() });
   $("repSel").addEventListener("change", e => { S.reps = +e.target.value; S.week = null; show() });

@@ -143,6 +143,11 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
 .dh.bd::after{background:linear-gradient(180deg,rgba(13,13,13,.1) 0%,rgba(13,13,13,.45) 45%,var(--bg) 100%),linear-gradient(90deg,rgba(13,13,13,.75) 0%,rgba(13,13,13,0) 65%)}
 .dh.bd .dbg img{object-position:center 30%}
 .hero.dh{align-items:end;padding-top:clamp(22px,3vw,36px)}
+.hero.home.dh.bd{min-height:clamp(300px,34vw,440px)}
+.hero.home .meta a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+@media(max-width:700px){.hero.home.dh.bd::after{background:linear-gradient(180deg,rgba(13,13,13,.6) 0%,rgba(13,13,13,.82) 45%,var(--bg) 100%)}}
+.n1w{container-type:inline-size}
+@container (min-width:900px){.n1w .row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px;overflow:visible;padding:4px 4px 8px}.n1w .row>.mc{min-width:0}.n1w .ttl{font-size:var(--t-m)}}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;font-size:var(--t-m);min-height:40px;margin-bottom:10px;border-radius:var(--r1)}.back:hover{color:var(--ink)}
 .dgrid{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:end}
 .dgrid h1{font-size:clamp(32px,5vw,56px);font-weight:800;margin:6px 0 10px;text-wrap:balance}

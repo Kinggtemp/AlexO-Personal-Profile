@@ -24,12 +24,12 @@
 }
 
 /* the notice above the Afterword demo */
-.demo-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0;padding:8px var(--gut);background:#1b1710;border-bottom:1px solid #3a3222;color:#e8dcc2;font:var(--t-s)/1.45 Inter,system-ui,sans-serif}
+.demo-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0;padding:6px var(--gut);background:#15130e;border-bottom:1px solid #2b261b;color:#e8dcc2;font:12.5px/1.45 Inter,system-ui,sans-serif}
 .demo-note p{margin:0}
 .demo-note b{color:var(--ink)}
 .demo-try{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mute)}
 .demo-try a{color:var(--acc)}
-.demo-note button{margin-left:auto;font:600 var(--t-s)/1 Inter,system-ui,sans-serif;background:transparent;color:var(--ink);border:1px solid #5a4d33;border-radius:var(--r1);padding:7px 12px;cursor:pointer}
+.demo-note button{margin-left:auto;font:600 12.5px/1 Inter,system-ui,sans-serif;background:transparent;color:var(--ink);border:1px solid #5a4d33;border-radius:var(--r1);padding:5px 10px;cursor:pointer}
 .demo-note button:hover{background:#2a2316}
 .demo-note button:focus-visible,.demo-try a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .boot-err{margin:24px var(--gut);padding:16px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink);font:var(--t-b)/1.5 Inter,system-ui,sans-serif}

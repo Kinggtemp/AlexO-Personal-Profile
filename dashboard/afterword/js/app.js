@@ -124,8 +124,9 @@ function viewHome(){const nm=me?`<button class="nm" id="nameBtn" aria-label="Cha
  const vm=items.filter(media),nc=items.filter(isChar).length,cats=TK.filter(t=>t!=="char"&&items.some(i=>i.type===t)).map(t=>t==="tv"?"TV":plur(t));
  const d=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
  const n1=TK.map(t=>items.find(i=>i.type===t&&i.fav===1)).filter(Boolean);
- return `<div class="hero"><div><p class="hi">${esc(d)}</p><h1>${greet()}${me?", "+nm:""}.</h1><p class="meta">${items.length?`Your collection holds ${vm.length} ${vm.length===1?"title":"titles"}${nc?` and ${nc} favourite ${nc===1?"character":"characters"}`:""}${cats.length?", across "+esc(listJoin(cats)):""}.`:"Nothing here yet. Start with the stories that shaped you."}</p><div class="acts"><button class="pri" data-add="1">Add title</button>${me?"":`<button id="nameBtn">Add your name</button>`}</div></div>${statsHTML(items,"")}</div>`
- +sec("Your number ones",`<a href="#hall-of-fame">Full Hall of Fame</a>`,n1.length?`<div class="row">${n1.map(it=>card(it,{meta:"#1 "+TYPES[it.type].one,hot:true,noBadge:true})).join("")}</div>`:empty("Rank your favourites in the Hall of Fame and your number one in each category appears here.",`<a class="btn pri" href="#hall-of-fame">Open the Hall of Fame</a>`))
+ const f=n1.find(hasBd)||n1.find(i=>img(i.cover))||n1[0];
+ return `<div class="hero home${f?` dh${hasBd(f)?" bd":""}`:""}">${f?backdrop(f):""}<div><p class="hi">${esc(d)}</p><h1>${greet()}${me?", "+nm:""}.</h1><p class="meta">${items.length?`Your collection holds ${vm.length} ${vm.length===1?"title":"titles"}${nc?` and ${nc} favourite ${nc===1?"character":"characters"}`:""}${f?`. Your #1 ${TYPES[f.type].one} is <a href="#t-${esc(f.id)}">${esc(f.title)}</a>.`:`${cats.length?", across "+esc(listJoin(cats)):""}.`}`:"Nothing here yet. Start with the stories that shaped you."}</p><div class="acts"><button class="pri" data-add="1">Add title</button>${me?"":`<button id="nameBtn">Add your name</button>`}</div></div>${statsHTML(items,"")}</div>`
+ +sec("Your number ones",`<a href="#hall-of-fame">Full Hall of Fame</a>`,n1.length?`<div class="n1w"><div class="row">${n1.map(it=>card(it,{meta:"#1 "+TYPES[it.type].one,hot:true,noBadge:true})).join("")}</div></div>`:empty("Rank your favourites in the Hall of Fame and your number one in each category appears here.",`<a class="btn pri" href="#hall-of-fame">Open the Hall of Fame</a>`))
  +sec("On the go","",goHTML(items,""))
  +sec("Backlog",`<a href="#backlog">See all</a>`,backlogHTML(items,""))}
 function viewHall(){return `<div class="ph"><h1>Hall of Fame</h1><p>Your all-time top 5 in each category. Drag a cover to reorder (on touch, press and hold first), or use its arrows.</p></div>`+`<div class="sec lead">${hofHTML(TK,true)}</div>`}
@@ -277,8 +278,14 @@ function openDlg(id,preset){opener=document.activeElement;editId=id;pend=null;pe
  $("fFileWrap").style.display=assets?"":"none";
  dlgMode();dlgCover();try{$("dlg").showModal()}catch(e){$("dlg").setAttribute("open","")}$("fTitle").focus()}
 // A yes/no question in a dialog; resolves true only when the confirm button is pressed. Cancel has the initial focus.
-function ask(title,text,okLabel){return new Promise(res=>{const d=$("askDlg");$("askT").textContent=title;$("askP").textContent=text;$("askOk").textContent=okLabel;d.returnValue="";
- d.addEventListener("close",()=>res(d.returnValue==="ok"),{once:true});try{d.showModal()}catch(e){d.setAttribute("open","")}$("askCancel").focus()})}
+// The answer comes from the button pressed (or Escape), not from the close event: a browser can deliver that late,
+// after the dialog has been opened again, and then an earlier, cancelled question would read the new answer.
+let askEnd=null;
+function ask(title,text,okLabel){if(askEnd)askEnd(false);return new Promise(res=>{const d=$("askDlg"),yes=$("askOk"),no=$("askCancel");$("askT").textContent=title;$("askP").textContent=text;yes.textContent=okLabel;d.returnValue="";
+ const y=()=>end(true),n=()=>end(false),c=()=>{if(!d.open)end(false)};
+ const end=v=>{askEnd=null;yes.removeEventListener("click",y);no.removeEventListener("click",n);d.removeEventListener("cancel",n);d.removeEventListener("close",c);res(v)};
+ askEnd=end;yes.addEventListener("click",y);no.addEventListener("click",n);d.addEventListener("cancel",n);d.addEventListener("close",c);
+ try{d.showModal()}catch(e){d.setAttribute("open","")}no.focus()})}
 function closeDlg(){try{$("dlg").close()}catch(e){$("dlg").removeAttribute("open")}}
 // Resizes an image to JPEG (covers 900px tall, backgrounds 1920px wide). The blob keeps the original size in srcW and srcH.
 function shrinkTo(file,max,dim){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,max/(dim==="w"?img.width:img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>{if(!b)return no(new Error("Couldn't read that image. Try a JPEG, PNG or WebP."));b.srcW=img.width;b.srcH=img.height;ok(b)},"image/jpeg",.86)};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error("Couldn't read that image. Try a JPEG, PNG or WebP."))};img.src=u})}

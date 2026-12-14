@@ -268,7 +268,7 @@ test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise
   const rows = snap.exercises.flatMap(e => e.rows), figures = `${new Set(rows.map(r => r[0])).size} workouts turned into ${rows.length.toLocaleString("en-GB")} comparable results across ${snap.exercises.length} exercises`;
   const over = new DOMParser().parseFromString(await (await fetch(new URL("../", import.meta.url), { cache: "no-store" })).text(), "text/html");
   ok(hevy.textContent.includes(figures) && over.querySelector("main").textContent.includes(figures), "Hevy figures on the card and the overview match the published data: " + figures);
-  ok([hevy, aw].every(c => /Coded with AI help/.test(c.querySelector(".card-role").textContent)) && /Claude, an AI assistant, wrote much of the code/.test(over.querySelector(".lead").textContent), "AI help is stated on both cards and the overview");
+  ok([hevy, aw].every(c => /Coded with an AI assistant/.test(c.querySelector(".card-role").textContent)) && /An AI assistant wrote much of the code/.test(over.querySelector(".lead").textContent), "the AI assistant is stated on both cards and the overview");
   eq(hevy.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/", "Hevy opens the explorer's home page");
   eq(hevy.querySelector("img").getAttribute("src"), "./assets/images/hevy-pullup-6.svg", "Hevy card chart");
   eq(aw.querySelector("a.state-layer").getAttribute("href"), "../dashboard/afterword/", "Afterword opens the journal demo");

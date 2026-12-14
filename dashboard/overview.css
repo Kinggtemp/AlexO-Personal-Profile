@@ -27,16 +27,14 @@
 .ov-tag i{width:7px;height:7px;border-radius:50%;background:var(--pos);flex:none}
 .ov-copy h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 12px}
 .ov-copy > p:not(.ov-tag){color:#cfcfcf;font-size:var(--t-b);margin:0;max-width:60ch}
-.ov-list{margin:12px 0 0;padding-left:18px;color:#cfcfcf;display:grid;gap:4px;font-size:var(--t-m)}
+.ov-copy > p.ov-fact{margin:10px 0 0}
+.ov-fact b{color:var(--ink)}
 .ov-copy > p.ov-note{margin:14px 0 0;padding-left:12px;border-left:2px solid var(--line);color:var(--mute);font-size:var(--t-s);max-width:58ch}
 
 /* how it's built, and the way back to the portfolio */
 .ov-sec{padding:40px 0 0;margin-top:8px;border-top:1px solid var(--div)}
 .ov-h{font:600 var(--t-xs)/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--mute);margin:0 0 16px!important}
-.ov-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;counter-reset:s}
-.ov-steps li{counter-increment:s;color:#cfcfcf;font-size:var(--t-m)}
-.ov-steps li::before{content:"0" counter(s);display:block;font:700 24px/1 Sora,Inter,sans-serif;color:var(--acc);margin-bottom:12px}
-.ov-steps b{display:block;color:var(--ink);margin-bottom:4px}
+.ov-built{color:#cfcfcf;font-size:var(--t-b);margin:0;max-width:76ch}
 .ov-end{margin:44px 0 0;padding:28px 0 8px}
 
 /* tablet and phone: one column; the intro pictures are left out because each module section shows its own */
@@ -45,5 +43,4 @@
   .ov-stack{display:none}
   .ov-feat{grid-template-columns:minmax(0,1fr);gap:20px;padding:32px 0}
   .ov-rev .ov-shot{order:0}
-  .ov-steps{grid-template-columns:minmax(0,1fr);gap:22px}
 }

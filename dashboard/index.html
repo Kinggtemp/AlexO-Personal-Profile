@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/dash.css">
-<link rel="stylesheet" href="overview.css?v=2026-12-14c">
+<link rel="stylesheet" href="overview.css?v=2026-12-14d">
 <script src="shared/dash.js?v=2026-12-09e" defer></script>
 </head>
 <body class="dpage">
@@ -17,9 +17,9 @@
 <main id="main" tabindex="-1" class="ov">
   <section class="ov-hero" aria-labelledby="h1">
     <div class="ov-intro">
-      <p class="ov-meta">Personal project · Alex Bashford</p>
+      <p class="ov-meta">Personal projects · Alex Bashford</p>
       <h1 id="h1">My media dashboard</h1>
-      <p class="lead">I built this to show what I can make on my own, from the database rules to the interface. Everything runs in your browser, so you can explore straight away with no account.</p>
+      <p class="lead">Two projects you can try in your browser, with no account needed: a journal app and an explorer for my own training data. I set the goals, made the privacy decisions and checked the results. Claude, an AI assistant, wrote much of the code.</p>
       <div class="ov-acts"><a class="btn pri" href="afterword/">Open Afterword</a><a class="btn" href="fitness/">Explore my training</a></div>
     </div>
     <div class="ov-stack" aria-hidden="true">
@@ -33,8 +33,9 @@
     <div class="ov-copy">
       <p class="ov-tag"><i></i>Working app · fictional sample data</p>
       <h2 id="aw">Afterword</h2>
-      <p>A journal for the TV, films, anime, manga, games, books and characters that mattered to you: Hall of Fame rankings, reviews, quotes and a public profile.</p>
-      <ul class="ov-list"><li>Drag covers to rank the Hall of Fame</li><li>Open a title, rate it, add a quote</li><li>See what a public profile shares, and what it keeps private</li></ul>
+      <p>A journal app for films, shows, games and books, with private accounts and optional public profiles.</p>
+      <p class="ov-fact"><b>Result:</b> testing with two real accounts, I found a fault the automated tests had missed: shared profiles weren’t showing their covers. It’s now fixed, with a new check to catch it.</p>
+      <p class="ov-fact"><b>My part:</b> the goals, design rules, privacy decisions and live testing.</p>
       <p class="ov-note">The pictures show my own journal, to give an idea of a full library. The demo uses fictional titles and made-up covers, because official cover art can’t be shared in a public demo.</p>
       <div class="ov-acts"><a class="btn pri" href="afterword/">Open Afterword</a><a class="ov-link" href="case-study/">Read the case study</a></div>
     </div>
@@ -45,18 +46,16 @@
     <div class="ov-copy">
       <p class="ov-tag"><i></i>My training · Hevy API snapshot</p>
       <h2 id="hv">Hevy Exercise Explorer</h2>
-      <p>Pick any exercise I've logged since July 2025 and an exact rep count to see the heaviest set per session and the recent trend. I built the read-only Hevy API importer that supplies the data, and the page serves a dated snapshot.</p>
+      <p>Pick an exercise and a rep count to see how my lifts have changed since July 2025, using data from the Hevy app.</p>
+      <p class="ov-fact"><b>Result:</b> 215 workouts turned into 2,215 comparable results across 89 exercises. It says “no clear trend” when the data can’t support a conclusion.</p>
+      <p class="ov-fact"><b>My part:</b> setting the questions, deciding what was safe to publish and checking the numbers against my own log.</p>
       <div class="ov-acts"><a class="btn pri" href="fitness/">Explore my training</a><a class="ov-link" href="fitness/?source=demo">How I tested the method</a></div>
     </div>
   </section>
 
   <section class="ov-sec" aria-labelledby="how">
     <h2 class="ov-h" id="how">How it's built</h2>
-    <ol class="ov-steps">
-      <li><b>Plain JavaScript modules.</b> No framework and no build step, so every page is the code you can read in the repository.</li>
-      <li><b>The real Afterword interface.</b> The full app has accounts, a collection per person and private images, with database rules tested against a real Supabase project using two accounts and a signed-out visitor.</li>
-      <li><b>One interface, three backends.</b> Supabase serves it in the full app, a stand-in in the automated tests, and an in-browser demo here, which is why this demo needs no account.</li>
-    </ol>
+    <p class="ov-built">Both are plain JavaScript pages with no framework. The full Afterword app uses Supabase for accounts, private images and the database rules that keep each collection private. The demo here runs entirely in your browser, on made-up data.</p>
   </section>
 
   <div class="ov-sec ov-end"><a class="btn" href="../AOfolio/">Back to portfolio</a></div>

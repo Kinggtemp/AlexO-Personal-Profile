@@ -255,16 +255,20 @@ const stat = (d, ...keys) => keys.map(k => d.querySelector(`#tiles .tile[data-k=
 // ---- the portfolio as a CV landing page ----
 const portfolioDoc = async () => new DOMParser().parseFromString(await (await fetch(new URL("../../AOfolio/", import.meta.url), { cache: "no-store" })).text(), "text/html");
 
-test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise Explorer and Afterword, each saying what, one result and what opens", async () => {
+test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise Explorer and Afterword, each saying what it is, the result, my part and what opens", async () => {
   const doc = await portfolioDoc();
   const main = [...doc.querySelectorAll(".project-main .card")];
   eq(main.map(c => c.querySelector(".card-title").textContent.trim()).join(" | "), "Road Accident Analysis | Hevy Exercise Explorer | Afterword", "main cards in order");
-  for (const c of main) ok(c.querySelector(".card-what") && c.querySelector(".card-result") && /^Opens:/.test(c.querySelector(".card-opens").textContent.trim()) && c.querySelector("a.state-layer").getAttribute("aria-label").length > 20, "what, result, opens and a named link: " + c.querySelector(".card-title").textContent);
+  for (const c of main) ok(c.querySelector(".card-what") && /^Result:/.test(c.querySelector(".card-result").textContent) && /^My part:/.test(c.querySelector(".card-role").textContent) && /^Opens:/.test(c.querySelector(".card-opens").textContent.trim()) && c.querySelector("a.state-layer").getAttribute("aria-label").length > 20, "what, result, my part, opens and a named link: " + c.querySelector(".card-title").textContent);
   const [road, hevy, aw] = main;
-  ok(/about 85% accuracy/.test(road.textContent) && /0% of severe/.test(road.textContent) && /64\.6% of severe/.test(road.textContent) && /Test 3/.test(road.textContent), "Road Accident: 85% accuracy, 0% severe, 64.6% severe recall with its test");
-  ok(/team’s model/.test(road.textContent) && /My part:/.test(road.textContent), "team result and my part kept apart");
+  ok(/about 85% accurate but missed every severe accident/.test(road.textContent) && /64\.6% of them, with 61\.2% accuracy overall/.test(road.textContent), "Road Accident: 85% accuracy with no severe cases found, then 64.6% severe recall and 61.2% accuracy");
+  ok(/team project/.test(road.textContent) && /our first model/.test(road.textContent), "a team result, kept apart from my part");
   eq(road.querySelector("a.state-layer").getAttribute("href"), "../Roadaccidents/road-accident.html", "opens the case study");
-  ok(/Pull Up \(Weighted\)/.test(hevy.textContent) && /32 sessions/.test(hevy.textContent) && /\+10 kg added weight in 27/.test(hevy.textContent) && /\+15 kg in 5/.test(hevy.textContent), "Hevy: the verified pull-up example with added weight");
+  const snap = await (await fetch(new URL("../fitness/hevy-snapshot.json", import.meta.url))).json();
+  const rows = snap.exercises.flatMap(e => e.rows), figures = `${new Set(rows.map(r => r[0])).size} workouts turned into ${rows.length.toLocaleString("en-GB")} comparable results across ${snap.exercises.length} exercises`;
+  const over = new DOMParser().parseFromString(await (await fetch(new URL("../", import.meta.url), { cache: "no-store" })).text(), "text/html");
+  ok(hevy.textContent.includes(figures) && over.querySelector("main").textContent.includes(figures), "Hevy figures on the card and the overview match the published data: " + figures);
+  ok([hevy, aw].every(c => /Coded with AI help/.test(c.querySelector(".card-role").textContent)) && /Claude, an AI assistant, wrote much of the code/.test(over.querySelector(".lead").textContent), "AI help is stated on both cards and the overview");
   eq(hevy.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/", "Hevy opens the explorer's home page");
   eq(hevy.querySelector("img").getAttribute("src"), "./assets/images/hevy-pullup-6.svg", "Hevy card chart");
   eq(aw.querySelector("a.state-layer").getAttribute("href"), "../dashboard/afterword/", "Afterword opens the journal demo");

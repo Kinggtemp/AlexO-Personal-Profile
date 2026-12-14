@@ -262,19 +262,18 @@ test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise
   ok(/team’s model/.test(road.textContent) && /My part:/.test(road.textContent), "team result and my part kept apart");
   eq(road.querySelector("a.state-layer").getAttribute("href"), "../Roadaccidents/road-accident.html", "opens the case study");
   ok(/Pull Up \(Weighted\)/.test(hevy.textContent) && /32 sessions/.test(hevy.textContent) && /\+10 kg added weight in 27/.test(hevy.textContent) && /\+15 kg in 5/.test(hevy.textContent), "Hevy: the verified pull-up example with added weight");
-  eq(hevy.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/?exercise=Pull+Up+%28Weighted%29&reps=6", "Hevy opens the exact chart");
+  eq(hevy.querySelector("a.state-layer").getAttribute("href"), "../dashboard/fitness/", "Hevy opens the explorer's home page");
   eq(hevy.querySelector("img").getAttribute("src"), "./assets/images/hevy-pullup-6.svg", "Hevy card chart");
-  ok(hevy.querySelector('.card-links a[href="https://github.com/Kinggtemp/hevy-explorer"]'), "link to the importer code");
   eq(aw.querySelector("a.state-layer").getAttribute("href"), "../dashboard/afterword/", "Afterword opens the journal demo");
-  ok(aw.querySelector('.card-links a[href="../dashboard/case-study/"]') && aw.querySelector('.card-links a[href="../dashboard/"]'), "routes to the case study and the whole dashboard");
+  for (const c of main) eq(c.querySelectorAll("a").length, 1, "one link per card, to the project's home page: " + c.querySelector(".card-title").textContent);
   const earlier = [...doc.querySelectorAll(".project-list-sm .card-title")].map(t => t.textContent.trim());
   eq(earlier.length, 3, "three earlier web projects: " + earlier.join(" | "));
   ok(/Earlier web projects/.test(doc.getElementById("earlier-heading").textContent), "earlier projects labelled");
   for (const src of ["hevy-pullup-6.svg", "afterword-demo.png"]) ok((await fetch(new URL("../../AOfolio/assets/images/" + src, import.meta.url))).ok, src + " exists");
 });
 
-test("Portfolio card → the exact Hevy chart it shows: Pull Up (Weighted) × 6, 32 sessions, +15 kg highest", async () => {
-  const w = await open("fitness/?exercise=Pull+Up+%28Weighted%29&reps=6");
+test("Portfolio card → the explorer's home page shows the card's example: Pull Up (Weighted) × 6, 32 sessions, +15 kg highest", async () => {
+  const w = await open("fitness/");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   eq(d.getElementById("exSel").value + " × " + d.getElementById("repSel").value, "Pull Up (Weighted) × 6", "exercise and reps");

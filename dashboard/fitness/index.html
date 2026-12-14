@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/dash.css">
-<link rel="stylesheet" href="fitness.css?v=2026-12-14">
+<link rel="stylesheet" href="fitness.css?v=2026-12-14b">
 <script src="../shared/dash.js?v=2026-12-09e" defer></script>
-<script type="module" src="fitness.js?v=2026-12-14"></script>
+<script type="module" src="fitness.js?v=2026-12-14b"></script>
 </head>
 <body class="dpage">
 <a class="skip" href="#main">Skip to content</a>
@@ -29,39 +29,41 @@
     <p class="lead" data-source="hevy">Explore how my training performance changes over time.</p>
   </header>
 
-  <section class="finding" id="finding" aria-labelledby="findingTitle" hidden>
-    <p class="kicker">Key finding</p>
-    <h2 class="h3" id="findingTitle"></h2>
-    <p id="findingText"></p>
-    <p class="small" id="findingNote">This is the weight I lifted at a fixed rep count, not a measure of underlying strength.</p>
-    <button type="button" class="linkbtn" id="findingShow" hidden>Show this chart</button>
-  </section>
-
-  <section class="panel" aria-label="Exercise analysis">
-    <form class="ctrls" id="ctrls" aria-label="Analysis settings">
-      <label id="exWrap" data-source="hevy"><span>Exercise</span> <select id="exSel"></select></label>
-      <label id="repWrap" data-source="hevy"><span>Exact reps</span> <select id="repSel"></select></label>
-      <label id="liftWrap" hidden><span>Lift</span> <select id="lift"><option value="bench">Bench press</option><option value="deadlift">Deadlift</option><option value="squat">Squat</option></select></label>
-      <label class="rng"><span>Trend window</span> <span class="rng-row"><input id="win" type="range" min="4" max="12" step="1" value="10" aria-describedby="winOut"><output id="winOut" for="win">10 weeks</output></span></label>
-    </form>
-
-    <div class="tiles" id="tiles" aria-live="polite"></div>
-
-    <figure class="chartbox">
-      <figcaption><span class="cap-t" id="capTitle">Estimated one-rep max per session (kg)</span><span class="cap-h">Hover over a point, or focus the chart and use the arrow keys, to inspect any week.</span></figcaption>
-      <div class="legend" aria-hidden="true">
-        <span><i class="k-dot"></i><span id="legendDot">Session estimate</span></span><span><i class="k-line"></i>Trend over the window</span><span class="k-sep">Each week:</span><span><i class="k-wk improving"></i>Improving</span><span><i class="k-wk plateau"></i>No clear trend</span><span><i class="k-wk declining"></i>Declining</span><span data-source="demo"><i class="k-true"></i>True plateau starts</span>
-      </div>
-      <div class="plot">
-        <div class="chart" id="chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Values by week. Use the left and right arrow keys to move between weeks." aria-describedby="readout"></div>
-        <div class="tip" id="tip" aria-hidden="true" hidden></div>
-      </div>
-      <p class="readout" id="readout" aria-live="polite"></p>
-      <noscript><p class="state">The chart needs JavaScript. The method is described below.</p></noscript>
-    </figure>
-  </section>
-
-  <details class="fx-sec tablebox" id="tableBox" open><summary>Session data <span class="mute" id="tableCount"></span></summary><div class="scroll" id="table"></div></details>
+  <div class="fx-layout">
+    <div class="fx-side">
+      <form class="ctrls" id="ctrls" aria-label="Analysis settings">
+        <label id="exWrap" data-source="hevy"><span>Exercise</span> <select id="exSel"></select></label>
+        <label id="repWrap" data-source="hevy"><span>Exact reps</span> <select id="repSel"></select></label>
+        <label id="liftWrap" hidden><span>Lift</span> <select id="lift"><option value="bench">Bench press</option><option value="deadlift">Deadlift</option><option value="squat">Squat</option></select></label>
+        <label class="rng"><span>Trend window</span> <span class="rng-row"><input id="win" type="range" min="4" max="12" step="1" value="10" aria-describedby="winOut"><output id="winOut" for="win">10 weeks</output></span></label>
+      </form>
+      <div class="tiles" id="tiles" aria-live="polite"></div>
+      <section class="finding" id="finding" aria-labelledby="findingTitle" hidden>
+        <p class="kicker">Key finding</p>
+        <h2 class="h3" id="findingTitle"></h2>
+        <p id="findingText"></p>
+        <p class="small" id="findingNote">This is the weight I lifted at a fixed rep count, not a measure of underlying strength.</p>
+        <button type="button" class="linkbtn" id="findingShow" hidden>Show this chart</button>
+      </section>
+    </div>
+    <div class="fx-main">
+      <section class="panel" aria-label="Chart">
+        <figure class="chartbox">
+          <figcaption><span class="cap-t" id="capTitle">Estimated one-rep max per session (kg)</span><span class="cap-h">Hover over a point, or focus the chart and use the arrow keys, to inspect any week.</span></figcaption>
+          <div class="legend" aria-hidden="true">
+            <span><i class="k-dot"></i><span id="legendDot">Session estimate</span></span><span><i class="k-dot in"></i>In the trend window</span><span><i class="k-line"></i>Trend over the window</span><span class="k-sep">Each week:</span><span><i class="k-wk improving"></i>Improving</span><span><i class="k-wk plateau"></i>No clear trend</span><span><i class="k-wk declining"></i>Declining</span><span data-source="demo"><i class="k-true"></i>True plateau starts</span>
+          </div>
+          <div class="plot">
+            <div class="chart" id="chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Values by week. Use the left and right arrow keys to move between weeks." aria-describedby="readout"></div>
+            <div class="tip" id="tip" aria-hidden="true" hidden></div>
+          </div>
+          <p class="readout" id="readout" aria-live="polite"></p>
+          <noscript><p class="state">The chart needs JavaScript. The method is described below.</p></noscript>
+        </figure>
+      </section>
+      <details class="fx-sec tablebox" id="tableBox" open><summary>Session data <span class="mute" id="tableCount"></span></summary><div class="scroll" id="table"></div></details>
+    </div>
+  </div>
 
   <section class="info" aria-labelledby="infoTitle">
     <h2 id="infoTitle">About this analysis</h2>

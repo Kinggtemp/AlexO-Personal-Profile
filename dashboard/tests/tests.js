@@ -359,14 +359,14 @@ test("Fitness chart works from the keyboard: arrow keys move the week and the re
   ok(new URLSearchParams(w.location.search).get("week") === "10", "address updated");
 });
 
-test("Explorer: one real finding before the controls, the snapshot date, and the counts the notes explain match the snapshot", async () => {
+test("Explorer: one real finding in the side panel, the snapshot date, and the counts the notes explain match the snapshot", async () => {
   const snap = await (await fetch(new URL("../fitness/hevy-snapshot.json", import.meta.url), { cache: "no-store" })).json();
   const w = await open("fitness/");
   const d = w.document;
   await wait(() => !d.getElementById("finding").hidden && d.querySelectorAll("#chart circle").length);
   eq(d.getElementById("findingTitle").textContent, "Pull Up (Weighted) × 6: +15 kg in 5 of 32 sessions", "finding headline");
   ok(/\+10 kg in 27 sessions and \+15 kg in 5 sessions/.test(d.getElementById("findingText").textContent) && /added on top of my body weight/.test(d.getElementById("findingText").textContent), "finding text");
-  ok(d.getElementById("finding").compareDocumentPosition(d.getElementById("ctrls")) & Node.DOCUMENT_POSITION_FOLLOWING, "finding comes before the controls");
+  ok(d.getElementById("finding").closest(".fx-side") && d.getElementById("tiles").compareDocumentPosition(d.getElementById("finding")) & Node.DOCUMENT_POSITION_FOLLOWING, "finding sits in the side panel, after the summary");
   ok(/not a measure of underlying strength/.test(d.getElementById("findingNote").textContent), "no strength claim");
   ok(d.getElementById("findingShow").hidden, "no 'show this chart' button while it is showing");
   ok(/9 Dec 2026/.test(d.getElementById("hvSnap").textContent) && /snapshot/.test(d.querySelector(".badge.live").textContent), "snapshot date at the top");
@@ -450,6 +450,20 @@ test("Explorer layout: the summary reconciles, points can be inspected by pointe
   ok(m, "the readout says how many sessions the trend uses: " + pd.getElementById("readout").textContent);
   const inWin = [...pd.querySelectorAll("#table tbody tr td.c-wk")].filter(td => +td.textContent >= +m[1] && +td.textContent <= +m[2]).length;
   eq(+m[3], inWin, "sessions in the trend window = table rows in those weeks");
+});
+
+for (const width of [1280, 375]) test(`Explorer at ${width}px: ${width > 980 ? "the side panel sits beside the chart" : "controls and figures stack above the chart, the finding below it"}`, async () => {
+  const w = await open("fitness/", width);
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length && !d.getElementById("finding").hidden);
+  const box = id => d.getElementById(id).getBoundingClientRect();
+  if (width > 980) {
+    ok(box("ctrls").right <= box("chart").left && Math.abs(box("ctrls").top - d.querySelector(".fx-main .panel").getBoundingClientRect().top) < 40, "controls in a column to the left of the chart");
+    ok(box("tiles").top > box("ctrls").top && box("finding").top > box("tiles").top && box("finding").right <= box("chart").left, "figures, then the finding, in the same column");
+  } else {
+    ok(box("ctrls").bottom <= box("tiles").top + 1 && box("tiles").bottom <= box("chart").top && box("chart").bottom <= box("finding").top, "controls, figures, chart, then the finding");
+  }
+  ok(noSideways(w), "no sideways scrolling");
 });
 
 test("Dashboard entrances lead to the real Hevy data: the bar's Fitness tab and both overview links", async () => {

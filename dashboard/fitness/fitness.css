@@ -1,5 +1,7 @@
-/* Exercise explorer. One analysis panel (controls, summary, chart), the session table, then short expandable notes.
-   Colours: gold is the accent and the trend line; green and red only mean better and worse; grey is neutral.
+/* Exercise explorer. A side panel (controls, summary figures, the key finding) beside the chart and the session table,
+   then short expandable notes. On narrower screens the panel stacks above the chart and the finding moves below it.
+   Colours: gold is the accent and marks the sessions in the trend window; the trend line is white; green and red only
+   mean better and worse; grey is neutral.
    Chart marks keep at least 3:1 contrast on the panel surface, and every colour also has a label or a title. */
 .fx{--pos:#5fd38a;--neg:#f07272;--neu:#7a7a7a;--div:#262626;color-scheme:dark;max-width:1180px}
 
@@ -26,9 +28,33 @@ body[data-snap="err"] .fx-meta .badge.live::before{background:var(--neg)}
 .finding .small{color:var(--mute);font-size:var(--t-s);margin:0}
 .linkbtn{margin-top:6px;background:none;border:0;padding:0;color:var(--acc);font:600 var(--t-s)/1.4 Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
-/* the analysis panel */
+/* layout: side panel beside the chart from 981px; stacked below that */
 .panel{background:var(--card);border:1px solid var(--div);border-radius:var(--r2)}
-.ctrls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:0;padding:16px clamp(14px,2vw,22px);border-bottom:1px solid var(--div)}
+.fx-layout{display:flex;flex-direction:column}
+.fx-side{display:contents}
+.fx-side > .ctrls{order:1;background:var(--card);border:1px solid var(--div);border-radius:var(--r2) var(--r2) 0 0}
+.fx-side > .tiles{order:2;border:1px solid var(--div);border-top:0;border-radius:0 0 var(--r2) var(--r2);overflow:hidden}
+.fx-main{order:3;margin-top:20px;min-width:0}
+.fx-side > .finding{order:4;margin:24px 0 0}
+@media(min-width:981px){
+  .fx-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+  .fx-side{display:block;background:var(--card);border:1px solid var(--div);border-radius:var(--r2)}
+  .fx-main{margin-top:0}
+  .fx-side > .ctrls{flex-direction:column;align-items:stretch;gap:14px;padding:16px;background:none;border:0;border-bottom:1px solid var(--div);border-radius:0}
+  .fx-side #exWrap{max-width:none;flex:none}
+  .fx-side .ctrls select{width:100%;min-width:0;font-size:var(--t-m)}
+  .fx-side .ctrls .rng input{flex:1;width:auto}
+  .fx-side > .tiles{display:block;background:none;border:0;border-radius:0}
+  .fx-side .tile{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 16px;background:none;border-top:1px solid var(--div)}
+  .fx-side .tile:first-child{border-top:0}
+  .fx-side .tile b{font-size:17px;flex:none}
+  .fx-side .tile span{margin:0}
+  .fx-side > .finding{margin:0;padding:14px 16px;border-left:0;border-top:1px solid var(--div)}
+  .fx-side > .finding p{font-size:var(--t-s)}
+  .fx-main .tablebox{margin-top:20px}
+}
+@media(min-width:981px) and (min-height:920px){.fx-side{position:sticky;top:16px}}
+.ctrls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:0;padding:16px clamp(14px,2vw,22px)}
 .ctrls label{display:flex;flex-direction:column;gap:6px;font-size:var(--t-xs);color:var(--mute);font-weight:600;letter-spacing:.02em}
 .ctrls select{font:500 var(--t-b)/1.2 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--r1);padding:9px 12px;min-width:160px;max-width:100%}
 .ctrls select:hover{border-color:#454545}
@@ -39,7 +65,7 @@ body[data-snap="err"] .fx-meta .badge.live::before{background:var(--neg)}
 .ctrls output{color:var(--ink);font-weight:600;font-size:var(--t-m);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* the summary: one strip of figures with hairline dividers */
-.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;background:var(--div);border-bottom:1px solid var(--div)}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;background:var(--div)}
 .tile{background:var(--card);padding:14px clamp(14px,1.6vw,20px);min-width:0}
 .tile b{display:block;font:600 20px/1.25 Sora,Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile span{display:block;color:var(--mute);font-size:var(--t-xs);line-height:1.4;margin-top:4px}
@@ -56,8 +82,9 @@ body[data-snap="err"] .fx-meta .badge.live::before{background:var(--neg)}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;color:var(--mute);font-size:var(--t-xs);margin-bottom:2px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend .k-sep{margin-left:6px}
-.k-dot{width:8px;height:8px;border-radius:50%;background:#e6e6e6}
-.k-line{width:18px;height:2px;background:var(--acc)}
+.k-dot{width:8px;height:8px;border-radius:50%;background:#6f6f6f}
+.k-dot.in{background:var(--acc)}
+.k-line{width:18px;height:2px;background:#f5f5f5}
 .k-wk{width:12px;height:6px;border-radius:2px}
 .k-true{width:0;height:12px;border-left:2px dashed #cfcfcf}
 .plot{position:relative}
@@ -67,12 +94,12 @@ body[data-snap="err"] .fx-meta .badge.live::before{background:var(--neg)}
 .chart .axis text{fill:#8f8f8f;font:11px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .chart .ylab{fill:#a3a3a3;font:600 11px Inter,system-ui,sans-serif}
 .chart .lbl{fill:#d4d4d4;font:600 12px Inter,system-ui,sans-serif}
-.chart .win{fill:var(--acc);opacity:.07}
+.chart .win{fill:#fff;opacity:.035}
 .chart .hair{stroke:#d9d9d9;stroke-width:1;opacity:.35}
-.chart .dot{fill:#8c8c8c;stroke:var(--card);stroke-width:2}
-.chart .dot.in{fill:#ececec;r:5}
-.chart .dot.hot{fill:var(--acc);r:6}
-.chart .fitline{stroke:var(--acc);stroke-width:2;stroke-linecap:round;fill:none}
+.chart .dot{fill:#6f6f6f;stroke:var(--card);stroke-width:2}
+.chart .dot.in{fill:var(--acc);r:5}
+.chart .dot.hot{fill:#fff;stroke:var(--acc);stroke-width:2;r:6}
+.chart .fitline{stroke:#f5f5f5;stroke-width:2;stroke-linecap:round;fill:none}
 .chart .truth{stroke:#cfcfcf;stroke-width:2;stroke-dasharray:5 5}
 .k-wk.improving,.chart .wk.improving{background:var(--pos);fill:var(--pos)}
 .k-wk.plateau,.chart .wk.plateau{background:var(--neu);fill:var(--neu)}
@@ -96,7 +123,7 @@ body[data-snap="err"] .fx-meta .badge.live::before{background:var(--neg)}
 .fx-sec[open] > summary::before{transform:rotate(45deg) translate(-1px,-1px)}
 .fx-sec > summary:hover{color:#fff}
 .fx-sec > summary .mute{font-weight:500;font-size:var(--t-s)}
-.tablebox{margin-top:28px}
+.tablebox{margin-top:24px}
 .tablebox .scroll{max-height:380px;overflow:auto;margin:0}
 .fx table.data{font-size:var(--t-m);max-width:900px}
 .fx table.data th{position:sticky;top:0;z-index:1;background:var(--bg);color:var(--mute);font-size:var(--t-xs);font-weight:600;padding:10px 12px 8px;border-bottom:1px solid var(--line);white-space:nowrap}

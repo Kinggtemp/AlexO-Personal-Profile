@@ -166,7 +166,7 @@ test("An interval that includes zero reads “No clear trend over this window”
   await wait(() => d.getElementById("readout").textContent.includes("Week 30"));
   ok(/No clear trend over this window/.test(d.getElementById("readout").textContent), "readout: " + d.getElementById("readout").textContent);
   ok(!/plateau/i.test(d.getElementById("readout").textContent), "no 'plateau' verdict in the readout");
-  ok(/No clear trend over this window/.test(d.getElementById("tiles").textContent), "week 40 tile");
+  ok(/no clear trend/i.test(d.getElementById("tiles").textContent) && !/plateau/i.test(d.querySelector('#tiles [data-k="trend"]').textContent), "week 40 tile");
   ok(/Synthetic data/.test(d.querySelector(".eyebrow").textContent), "synthetic label visible");
   ok(/Automatic refresh from Hevy: later release/.test(d.body.textContent), "automatic Hevy refresh listed as planned");
 });
@@ -183,8 +183,7 @@ test("Hevy explorer: an older ?source=hevy link still opens the exercise and rep
   ok(!d.getElementById("repWrap").hidden && d.getElementById("liftWrap").hidden, "rep picker shown, lift picker hidden");
   // checked against the CSV export and the live API on 9 December 2026
   eq(d.querySelectorAll("#chart circle").length, 32, "32 sessions"); eq(d.querySelectorAll("#table tbody tr").length, 32, "a table row per session");
-  const tiles = [...d.querySelectorAll("#tiles .tile b")].map(b => b.textContent);
-  eq(tiles.slice(0, 4).join(" | "), "32 | +10 kg | +10 kg | +15 kg", "sessions, first five, last five, highest (added weight)");
+  eq(stat(d, "n", "first", "last", "change", "max"), "32 | +10 kg | +10 kg | 0 kg | +15 kg", "sessions, first five, last five, the change between them, highest (added weight)");
   ok(/5 Oct 2026/.test(d.getElementById("tiles").textContent), "highest first reached on 5 October 2026");
   const note = d.querySelector(".hvnote");
   ok(!note.hidden && /left out/.test(note.textContent) && /exactly 6 reps/.test(note.textContent) && /on top of my body weight/.test(note.textContent), "explains how records became points");
@@ -198,17 +197,18 @@ test("Hevy explorer: the other two validated series, and changing the exercise u
   const w = await open("fitness/?exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
-  const tiles = () => [...d.querySelectorAll("#tiles .tile b")].slice(0, 4).map(b => b.textContent).join(" | ");
-  eq(tiles(), "23 | 50 kg | 60 kg | 65 kg", "leg extension × 6");
+  const tiles = () => stat(d, "n", "first", "last", "change", "max");
+  eq(tiles(), "23 | 50 kg | 60 kg | +10 kg | 65 kg", "leg extension × 6, the change is last five minus first five");
+  ok(d.querySelector('#tiles [data-k="change"]').classList.contains("pos"), "a rise reads as positive");
   const sel = d.getElementById("exSel"); sel.value = "Iso-Lateral Low Row"; sel.dispatchEvent(new w.Event("change"));
   await wait(() => new URLSearchParams(w.location.search).get("exercise") === "Iso-Lateral Low Row");
   const reps = d.getElementById("repSel"); if (reps.value !== "6") { reps.value = "6"; reps.dispatchEvent(new w.Event("change")) }
   await wait(() => d.querySelectorAll("#chart circle").length === 80);
-  eq(tiles(), "80 | 55 kg | 55 kg | 60 kg", "iso-lateral low row × 6");
+  eq(tiles(), "80 | 55 kg | 55 kg | 0 kg | 60 kg", "iso-lateral low row × 6");
   ok(d.title.startsWith("Iso-Lateral Low Row × 6 ·") && d.getElementById("h1").textContent === "Iso-Lateral Low Row × 6", "title follows the exercise: " + d.title);
   sel.value = "Pull Up"; sel.dispatchEvent(new w.Event("change"));
   await wait(() => d.getElementById("repWrap").hidden);
-  ok(/reps$/.test(d.querySelector("#tiles .tile:nth-child(4) b").textContent), "bodyweight pull-ups compare reps");
+  ok(/reps$/.test(stat(d, "max")) && /reps?$/.test(stat(d, "change")), "bodyweight pull-ups compare reps");
   ok(!new URLSearchParams(w.location.search).has("reps"), "no rep count in the address for a reps-only exercise");
   ok(d.title.startsWith("Pull Up · Exercise explorer"), "no rep count in the title either: " + d.title);
 });
@@ -249,6 +249,9 @@ test("The demo still opens from its own link and from older ?lift= links, with a
   }
 });
 
+// the explorer's summary figures by name: n, first, last, change, max, trend
+const stat = (d, ...keys) => keys.map(k => d.querySelector(`#tiles .tile[data-k="${k}"] b`)?.textContent ?? "(missing " + k + ")").join(" | ");
+
 // ---- the portfolio as a CV landing page ----
 const portfolioDoc = async () => new DOMParser().parseFromString(await (await fetch(new URL("../../AOfolio/", import.meta.url), { cache: "no-store" })).text(), "text/html");
 
@@ -277,7 +280,7 @@ test("Portfolio card → the explorer's home page shows the card's example: Pull
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   eq(d.getElementById("exSel").value + " × " + d.getElementById("repSel").value, "Pull Up (Weighted) × 6", "exercise and reps");
-  eq([...d.querySelectorAll("#tiles .tile b")].slice(0, 4).map(b => b.textContent).join(" | "), "32 | +10 kg | +10 kg | +15 kg", "tiles");
+  eq(stat(d, "n", "first", "last", "change", "max"), "32 | +10 kg | +10 kg | 0 kg | +15 kg", "summary");
   const ys = [...d.querySelectorAll("#table tbody tr td:nth-child(3)")].map(td => td.textContent);
   eq(ys.filter(t => t.startsWith("+10 kg")).length + "/" + ys.filter(t => t.startsWith("+15 kg")).length, "27/5", "27 sessions at +10 kg and 5 at +15 kg in the table");
 });
@@ -400,14 +403,53 @@ test("Explorer units: weighted, bodyweight, timed, distance and a sparse series 
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   const pick = async name => { const s = d.getElementById("exSel"); s.value = name; s.dispatchEvent(new w.Event("change")); await wait(() => d.title.startsWith(name + " ·") || d.title.startsWith(name + " × ")); return [...d.querySelectorAll("#tiles .tile b")].map(b => b.textContent) };
-  ok((await pick("Leg Extension (Machine)"))[3].endsWith(" kg") && !d.getElementById("repWrap").hidden, "weighted: kg with a rep picker");
-  ok((await pick("Pull Up"))[3].endsWith(" reps") && d.getElementById("repWrap").hidden, "bodyweight: reps, no rep picker");
-  ok(/ (s|min)$/.test((await pick("Dead Hang"))[3]), "timed: seconds or minutes");
-  ok((await pick("Treadmill"))[3].endsWith(" km"), "distance: km");
+  ok((await pick("Leg Extension (Machine)"))[4].endsWith(" kg") && !d.getElementById("repWrap").hidden, "weighted: kg with a rep picker");
+  ok((await pick("Pull Up"))[4].endsWith(" reps") && d.getElementById("repWrap").hidden, "bodyweight: reps, no rep picker");
+  ok(/ (s|min)$/.test((await pick("Dead Hang"))[4]), "timed: seconds or minutes");
+  ok((await pick("Treadmill"))[4].endsWith(" km"), "distance: km");
   const sparse = await pick("Goblet Squat");
-  eq(sparse[0], "1", "one session"); eq(sparse[4], "—", "no trend tile value");
+  eq(sparse[0], "1", "one session"); eq(sparse[5], "—", "no trend tile value"); eq(sparse[3], "0 kg", "one session: no change");
   ok(/no trend/.test(d.getElementById("tiles").textContent) && /fewer than 4 sessions/.test(d.getElementById("readout").textContent), "says there is too little data, not a flat trend");
   ok(!/No clear trend/.test(d.getElementById("readout").textContent), "insufficient data is not reported as a measured flat trend");
+});
+
+test("Explorer layout: the summary reconciles, points can be inspected by pointer and keyboard, and the table matches the chart", async () => {
+  const w = await open("fitness/?exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6&window=6&week=40");
+  const d = w.document;
+  await wait(() => d.querySelectorAll("#chart circle").length && d.body.dataset.snap === "ok");
+  ok(/Exercise Explorer · 89 exercises/.test(d.querySelector(".fx-meta").textContent) && /Hevy API snapshot · 9 Dec 2026/.test(d.querySelector(".badge.live").textContent), "compact header: name, exercise count, snapshot date");
+  eq(d.querySelectorAll("#tiles .tile").length, 6, "six summary figures in one strip");
+  const kg = k => parseFloat(stat(d, k));
+  eq(kg("last") - kg("first"), kg("change"), "change = latest five minus first five");
+  eq(d.getElementById("tableCount").textContent, "· 23 sessions", "table says how many sessions it holds");
+  eq(d.querySelectorAll("#table tbody tr").length, d.querySelectorAll("#chart circle").length, "a table row for every point");
+  const ro = d.getElementById("readout").textContent;
+  ok(/fewer than 4 sessions/.test(ro) && /Not enough data/.test(ro) && !/No clear trend/.test(ro), "too few sessions reads 'Not enough data', never 'No clear trend': " + ro);
+  ok(/kg/.test(d.querySelector("#chart .ylab").textContent), "y axis labelled with its unit");
+  // pointer: hover the first point
+  const c = d.getElementById("chart"), r = c.getBoundingClientRect(), k = c._X, f = r.width / k.W, [px, py] = k.pts[0];
+  c.dispatchEvent(new w.PointerEvent("pointermove", { clientX: r.left + px * f, clientY: r.top + py * f, bubbles: true }));
+  const tip = d.getElementById("tip"), first = d.querySelector("#table tbody tr td");
+  ok(!tip.hidden && tip.textContent.includes(first.textContent) && / kg × 6/.test(tip.textContent), "hovering a point shows its date and value: " + tip.textContent);
+  ok(d.querySelector("#chart circle.hot"), "the point is highlighted");
+  c.dispatchEvent(new w.PointerEvent("pointerleave"));
+  ok(tip.hidden, "tooltip hides when the pointer leaves");
+  // keyboard: End goes to the last week, which has a session
+  c.focus(); c.dispatchEvent(new w.KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  const rows = d.querySelectorAll("#table tbody tr"), lastDate = rows[rows.length - 1].querySelector("td").textContent;
+  ok(!tip.hidden && tip.textContent.includes(lastDate), "the keyboard shows the last session of the week: " + tip.textContent);
+  c.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  ok(tip.hidden, "Escape hides it");
+  ok([...d.querySelectorAll("#chart rect.wk")].every(x => /improving|plateau|declining/.test(x.getAttribute("class"))), "weekly verdicts use the three status colours");
+  ok(d.querySelector("details#method") && !d.querySelector("details#method").open && d.querySelector(".hvnote").tagName === "DETAILS", "the method sits in expandable sections");
+  // the trend's session count matches the table rows inside its window
+  const p = await open("fitness/?exercise=Pull+Up+%28Weighted%29&reps=6&window=8&week=31");
+  const pd = p.document;
+  await wait(() => pd.getElementById("readout").textContent.includes("Week 31"));
+  const m = pd.getElementById("readout").textContent.match(/weeks (\d+)–(\d+).*?, (\d+) sessions:/);
+  ok(m, "the readout says how many sessions the trend uses: " + pd.getElementById("readout").textContent);
+  const inWin = [...pd.querySelectorAll("#table tbody tr td.c-wk")].filter(td => +td.textContent >= +m[1] && +td.textContent <= +m[2]).length;
+  eq(+m[3], inWin, "sessions in the trend window = table rows in those weeks");
 });
 
 test("Dashboard entrances lead to the real Hevy data: the bar's Fitness tab and both overview links", async () => {

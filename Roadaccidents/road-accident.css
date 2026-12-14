@@ -18,7 +18,7 @@
 }
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 40px;
+  scroll-padding-top: 126px;
 }
 body {
   margin: 0;
@@ -88,6 +88,13 @@ footer {
   justify-content: space-between;
   gap: 25px;
   border-bottom: 1px solid var(--line);
+  /* Stays at the top while the page scrolls; the shadow carries the background to both edges */
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  box-shadow: 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax);
 }
 .brand {
   display: flex;
@@ -1037,7 +1044,7 @@ footer > a:last-child {
 /* Mobile layout */
 @media (max-width: 760px) {
   html {
-    scroll-padding-top: 25px;
+    scroll-padding-top: 112px;
   }
   main,
   .site-header,
@@ -1045,10 +1052,27 @@ footer > a:last-child {
     width: calc(100% - 40px);
   }
   .site-header {
-    height: 82px;
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-top: 12px;
   }
+  /* Section links as a second row that scrolls sideways */
   .site-header nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .site-header nav::-webkit-scrollbar {
     display: none;
+  }
+  .site-header nav a {
+    padding: 8px 0 10px;
   }
   .brand {
     font-size: 15px;
@@ -1269,6 +1293,11 @@ footer > a:last-child {
   main,
   .site-header {
     width: 100%;
+  }
+  .site-header {
+    position: static;
+    box-shadow: none;
+    clip-path: none;
   }
   .hero,
   .section {

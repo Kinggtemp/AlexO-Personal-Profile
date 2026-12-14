@@ -283,6 +283,22 @@ test("Portfolio card → the exact Hevy chart it shows: Pull Up (Weighted) × 6,
   eq(ys.filter(t => t.startsWith("+10 kg")).length + "/" + ys.filter(t => t.startsWith("+15 kg")).length, "27/5", "27 sessions at +10 kg and 5 at +15 kg in the table");
 });
 
+for (const width of [1280, 375]) test(`Road Accident page at ${width}px: the bar with every section link stays at the top, and a section link lands below it`, async () => {
+  const w = await open("../Roadaccidents/road-accident.html", width, 800);
+  const d = w.document;
+  await wait(() => d.querySelector(".site-header nav a"));
+  d.documentElement.style.scrollBehavior = "auto";
+  const bar = d.querySelector(".site-header"), nav = bar.querySelector("nav");
+  eq([...nav.querySelectorAll("a")].map(a => a.getAttribute("href")).join(" "), "#overview #contribution #findings #model #documents", "section links");
+  ok(nav.getBoundingClientRect().height > 0 && nav.scrollWidth <= nav.clientWidth + 1, "every section link shows");
+  w.location.hash = "findings";
+  await wait(() => w.scrollY > 300);
+  await new Promise(r => setTimeout(r, 100));
+  eq(Math.round(bar.getBoundingClientRect().top), 0, "bar at the top after scrolling");
+  ok(d.getElementById("findings").getBoundingClientRect().top >= bar.getBoundingClientRect().bottom, "the section starts below the bar");
+  ok(noSideways(w), "no sideways scrolling");
+});
+
 test("First person: pages say My Portfolio and never call Alex by name in link labels", async () => {
   const pages = ["../../AOfolio/", "../", "../fitness/", "../case-study/", "../profile/", "../../Roadaccidents/road-accident.html"];
   for (const p of pages) {

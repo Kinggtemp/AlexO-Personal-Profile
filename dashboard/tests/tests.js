@@ -272,7 +272,9 @@ test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise
   const earlier = [...doc.querySelectorAll(".project-list-sm .card-title")].map(t => t.textContent.trim());
   eq(earlier.length, 3, "three earlier web projects: " + earlier.join(" | "));
   ok(/Earlier web projects/.test(doc.getElementById("earlier-heading").textContent), "earlier projects labelled");
-  for (const src of ["hevy-pullup-6.svg", "afterword-demo.png"]) ok((await fetch(new URL("../../AOfolio/assets/images/" + src, import.meta.url))).ok, src + " exists");
+  eq(aw.querySelector("img").getAttribute("src"), "./assets/images/afterword-journal-games.jpg", "Afterword card shows my own journal");
+  ok(/my own Afterword journal/i.test(aw.querySelector("img").alt) && /fictional titles and covers/.test(aw.querySelector(".card-opens").textContent), "card says the picture is my journal and the demo is fictional");
+  for (const src of ["hevy-pullup-6.svg", "afterword-journal-games.jpg", "afterword-journal-grid.jpg"]) ok((await fetch(new URL("../../AOfolio/assets/images/" + src, import.meta.url))).ok, src + " exists");
 });
 
 test("Portfolio card → the explorer's home page shows the card's example: Pull Up (Weighted) × 6, 32 sessions, +15 kg highest", async () => {
@@ -475,6 +477,8 @@ for (const width of [1280, 375]) test(`Overview at ${width}px: ${width > 860 ? "
   const r = el => el.getBoundingClientRect();
   const [aw, hv] = d.querySelectorAll(".ov-feat");
   eq([aw, hv].map(f => f.querySelector("h2").textContent).join(" | "), "Afterword | Hevy Exercise Explorer", "one section per module");
+  ok([...d.querySelectorAll(".ov img")].filter(i => /afterword/.test(i.src)).every(i => /afterword-journal-/.test(i.src)), "Afterword pictures are of my own journal");
+  ok(/my own journal/.test(aw.querySelector(".ov-note").textContent) && /fictional titles/.test(aw.querySelector(".ov-note").textContent) && /cover art/.test(aw.querySelector(".ov-note").textContent), "note explains the pictures and why the demo is fictional");
   ok(/afterword\/$/.test(aw.querySelector(".ov-shot").getAttribute("href")) && hv.querySelector(".ov-shot").getAttribute("href") === "fitness/", "each picture leads to its module");
   ok([...d.querySelectorAll(".ov-shot, .ov-stack")].every(e => e.getAttribute("aria-hidden") === "true") && [...d.querySelectorAll(".ov-shot")].every(a => a.tabIndex === -1), "pictures are decorative and skipped by the keyboard");
   if (width > 860) {

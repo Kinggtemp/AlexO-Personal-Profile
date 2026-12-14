@@ -1,4 +1,4 @@
-/* Overview: a landing page. Intro with two page previews, one wide section per module (picture and text, alternating
+/* Overview: a landing page. Intro with two page previews (Afterword pictures are of my own journal, not the demo), one wide section per module (picture and text, alternating
    sides), how it's built, and what's planned. Pictures are decorative: every one sits next to a labelled link. */
 .ov{max-width:1180px;--div:#262626;--pos:#5fd38a}
 .ov-meta{margin:0 0 12px;font-size:var(--t-s);color:var(--mute)}
@@ -28,6 +28,7 @@
 .ov-copy h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 12px}
 .ov-copy > p:not(.ov-tag){color:#cfcfcf;font-size:var(--t-b);margin:0;max-width:60ch}
 .ov-list{margin:12px 0 0;padding-left:18px;color:#cfcfcf;display:grid;gap:4px;font-size:var(--t-m)}
+.ov-copy > p.ov-note{margin:14px 0 0;padding-left:12px;border-left:2px solid var(--line);color:var(--mute);font-size:var(--t-s);max-width:58ch}
 
 /* how it's built, plans */
 .ov-sec{padding:40px 0 0;margin-top:8px;border-top:1px solid var(--div)}

@@ -8,62 +8,62 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/dash.css">
+<link rel="stylesheet" href="overview.css?v=2026-12-14">
 <script src="shared/dash.js?v=2026-12-09e" defer></script>
 </head>
 <body class="dpage">
 <a class="skip" href="#main">Skip to content</a>
 <header class="dash" id="dash" data-tab="overview"></header>
-<main id="main" tabindex="-1">
-  <p class="eyebrow">Personal project · Alex Bashford</p>
-  <h1>One dashboard for the stories I love and the data I track</h1>
-  <p class="lead">I built this to show what I can make on my own, from the database rules to the interface. Everything runs in your browser, so you can explore straight away with no account.</p>
-  <div class="acts"><a class="btn pri" href="afterword/">Open Afterword</a><a class="btn" href="fitness/">Explore my training</a><a class="btn" href="case-study/">Read the case study</a></div>
-
-  <section class="sec" aria-labelledby="modules">
-    <h2 id="modules">What's inside</h2>
-    <div class="cards">
-      <article class="card feat">
-        <span class="badge live">Working app · fictional sample data</span>
-        <h3><a href="afterword/">Afterword</a></h3>
-        <p>A journal for the TV, films, anime, manga, games, books and characters that mattered to you: Hall of Fame rankings, reviews, quotes and a public profile.</p>
-        <ul><li>Drag covers to rank the Hall of Fame</li><li>Open a title, rate it, add a quote</li><li>See what a public profile shares, and what it keeps private</li></ul>
-        <div class="acts"><a class="btn pri" href="afterword/">Open Afterword</a></div>
-      </article>
-      <article class="card">
-        <span class="badge live">My training · Hevy API</span>
-        <h3><a href="fitness/">Fitness: Hevy Exercise Explorer</a></h3>
-        <p>Pick any of the exercises I've logged since July 2025 and an exact rep count: the heaviest set per session, the first and last five sessions, my best, and a rolling trend with a 95% interval. I built the read-only API importer that supplies the data, and the page serves a dated snapshot.</p>
-        <div class="acts"><a class="btn" href="fitness/">Explore my training</a><a class="btn" href="fitness/?source=demo">How I tested the method</a></div>
-      </article>
-      <article class="card">
-        <span class="badge">About me</span>
-        <h3><a href="../AOfolio/">My Portfolio</a></h3>
-        <p>My professional portfolio: every project, my CV and how to contact me.</p>
-        <div class="acts"><a class="btn" href="../AOfolio/">Open My Portfolio</a></div>
-      </article>
+<main id="main" tabindex="-1" class="ov">
+  <section class="ov-hero" aria-labelledby="h1">
+    <div class="ov-intro">
+      <p class="ov-meta">Personal project · Alex Bashford</p>
+      <h1 id="h1">My media dashboard</h1>
+      <p class="lead">I built this to show what I can make on my own, from the database rules to the interface. Everything runs in your browser, so you can explore straight away with no account.</p>
+      <div class="ov-acts"><a class="btn pri" href="afterword/">Open Afterword</a><a class="btn" href="fitness/">Explore my training</a></div>
+    </div>
+    <div class="ov-stack" aria-hidden="true">
+      <img class="ov-stack-a" src="../AOfolio/assets/images/afterword-demo.png" alt="" width="668" height="360">
+      <img class="ov-stack-b" src="shared/explorer-preview.png" alt="" width="1336" height="720">
     </div>
   </section>
 
-  <section class="sec grid2" aria-labelledby="how">
-    <div>
-      <h2 id="how">How it's built</h2>
-      <ul class="facts">
-        <li><b>Plain JavaScript modules.</b> No framework and no build step, so every page is the code you can read in the repository.</li>
-        <li><b>The real Afterword interface.</b> The full app has accounts, a collection per person and private images, with database rules tested against a real Supabase project using two accounts and a signed-out visitor.</li>
-        <li><b>One interface, three backends.</b> The app talks to a small backend interface. Supabase serves it in the full app, a stand-in serves it in the automated tests, and an in-browser demo serves it here, which is why this demo needs no account.</li>
-      </ul>
-      <div class="acts"><a class="btn" href="case-study/">How a test caught a privacy bug</a></div>
+  <section class="ov-feat" aria-labelledby="aw">
+    <a class="ov-shot" href="afterword/" tabindex="-1" aria-hidden="true"><img src="../AOfolio/assets/images/afterword-demo.png" alt="" width="668" height="360" loading="lazy"></a>
+    <div class="ov-copy">
+      <p class="ov-tag"><i></i>Working app · fictional sample data</p>
+      <h2 id="aw">Afterword</h2>
+      <p>A journal for the TV, films, anime, manga, games, books and characters that mattered to you: Hall of Fame rankings, reviews, quotes and a public profile.</p>
+      <ul class="ov-list"><li>Drag covers to rank the Hall of Fame</li><li>Open a title, rate it, add a quote</li><li>See what a public profile shares, and what it keeps private</li></ul>
+      <div class="ov-acts"><a class="btn pri" href="afterword/">Open Afterword</a><a class="ov-link" href="case-study/">Read the case study</a></div>
     </div>
-    <div>
-      <h2>Planned, not built yet</h2>
-      <p class="mute">These are on the roadmap. Nothing on this site depends on them.</p>
-      <div class="later">
-        <span class="badge later">Automatic refresh from Hevy</span>
-        <span class="badge later">Hosted Afterword with a real email service</span>
-        <span class="badge later">Licensed cover and title data</span>
-        <span class="badge later">More modules: travel, learning, projects</span>
-      </div>
+  </section>
+
+  <section class="ov-feat ov-rev" aria-labelledby="hv">
+    <a class="ov-shot" href="fitness/" tabindex="-1" aria-hidden="true"><img src="shared/explorer-preview.png" alt="" width="1336" height="720" loading="lazy"></a>
+    <div class="ov-copy">
+      <p class="ov-tag"><i></i>My training · Hevy API snapshot</p>
+      <h2 id="hv">Hevy Exercise Explorer</h2>
+      <p>Pick any exercise I've logged since July 2025 and an exact rep count to see the heaviest set per session and the recent trend. I built the read-only Hevy API importer that supplies the data, and the page serves a dated snapshot.</p>
+      <div class="ov-acts"><a class="btn pri" href="fitness/">Explore my training</a><a class="ov-link" href="fitness/?source=demo">How I tested the method</a></div>
     </div>
+  </section>
+
+  <section class="ov-sec" aria-labelledby="how">
+    <h2 class="ov-h" id="how">How it's built</h2>
+    <ol class="ov-steps">
+      <li><b>Plain JavaScript modules.</b> No framework and no build step, so every page is the code you can read in the repository.</li>
+      <li><b>The real Afterword interface.</b> The full app has accounts, a collection per person and private images, with database rules tested against a real Supabase project using two accounts and a signed-out visitor.</li>
+      <li><b>One interface, three backends.</b> Supabase serves it in the full app, a stand-in in the automated tests, and an in-browser demo here, which is why this demo needs no account.</li>
+    </ol>
+  </section>
+
+  <section class="ov-sec ov-end" aria-labelledby="plan">
+    <div>
+      <h2 class="ov-h" id="plan">Planned, not built yet</h2>
+      <p class="ov-plan">Automatic refresh from Hevy · Hosted Afterword with a real email service · Licensed cover and title data · More modules: travel, learning, projects. Nothing on this site depends on them.</p>
+    </div>
+    <a class="btn" href="../AOfolio/">Open My Portfolio</a>
   </section>
 </main>
 <footer class="dfoot"><span>Built by Alex Bashford.</span><a href="case-study/">Case study</a><a href="../AOfolio/">My Portfolio</a><span>Afterword uses fictional data. Fitness shows a dated snapshot of my own Hevy log: exercise, date, reps and weight (plus duration and distance for timed exercises), with no notes or ids.</span></footer>

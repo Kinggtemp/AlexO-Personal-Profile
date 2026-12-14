@@ -1,0 +1,49 @@
+/* Overview: a landing page. Intro with two page previews, one wide section per module (picture and text, alternating
+   sides), how it's built, and what's planned. Pictures are decorative: every one sits next to a labelled link. */
+.ov{max-width:1180px;--div:#262626;--pos:#5fd38a}
+.ov-meta{margin:0 0 12px;font-size:var(--t-s);color:var(--mute)}
+.ov h1{font-size:clamp(34px,5vw,60px);font-weight:800;letter-spacing:-1.2px;line-height:1.05;margin:0}
+.ov .lead{font-size:var(--t-b);color:var(--mute);max-width:60ch;margin:16px 0 0}
+.ov-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:22px}
+.ov-link{color:var(--acc)!important;font-weight:600;font-size:var(--t-m);text-decoration:none;border-radius:4px}
+.ov-link::after{content:" →"}
+.ov-link:hover{text-decoration:underline}
+.ov-link:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+/* intro */
+.ov-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:center;padding:12px 0 56px}
+.ov-stack{position:relative;aspect-ratio:1/.72}
+.ov-stack img{position:absolute;height:auto;border-radius:var(--r2);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.55);background:#0d0d0d}
+.ov-stack-a{top:0;left:0;width:88%}
+.ov-stack-b{bottom:0;right:0;width:58%}
+
+/* one section per module */
+.ov-feat{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 0;border-top:1px solid var(--div)}
+.ov-rev .ov-shot{order:2}
+.ov-shot{display:block;border-radius:var(--r2)}
+.ov-shot img{display:block;width:100%;height:auto;border-radius:var(--r2);border:1px solid var(--line);background:#0d0d0d;transition:border-color .2s}
+.ov-shot:hover img{border-color:#4a4a4a}
+.ov-tag{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--t-s);font-weight:600;color:var(--mute)}
+.ov-tag i{width:7px;height:7px;border-radius:50%;background:var(--pos);flex:none}
+.ov-copy h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 12px}
+.ov-copy > p:not(.ov-tag){color:#cfcfcf;font-size:var(--t-b);margin:0;max-width:60ch}
+.ov-list{margin:12px 0 0;padding-left:18px;color:#cfcfcf;display:grid;gap:4px;font-size:var(--t-m)}
+
+/* how it's built, plans */
+.ov-sec{padding:40px 0 0;margin-top:8px;border-top:1px solid var(--div)}
+.ov-h{font:600 var(--t-xs)/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--mute);margin:0 0 16px!important}
+.ov-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;counter-reset:s}
+.ov-steps li{counter-increment:s;color:#cfcfcf;font-size:var(--t-m)}
+.ov-steps li::before{content:"0" counter(s);display:block;font:700 24px/1 Sora,Inter,sans-serif;color:var(--acc);margin-bottom:12px}
+.ov-steps b{display:block;color:var(--ink);margin-bottom:4px}
+.ov-end{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:44px;padding-bottom:8px}
+.ov-plan{color:var(--mute);font-size:var(--t-m);max-width:90ch;margin:0}
+
+/* tablet and phone: one column; the intro pictures are left out because each module section shows its own */
+@media(max-width:860px){
+  .ov-hero{grid-template-columns:minmax(0,1fr);padding-bottom:40px}
+  .ov-stack{display:none}
+  .ov-feat{grid-template-columns:minmax(0,1fr);gap:20px;padding:32px 0}
+  .ov-rev .ov-shot{order:0}
+  .ov-steps{grid-template-columns:minmax(0,1fr);gap:22px}
+}

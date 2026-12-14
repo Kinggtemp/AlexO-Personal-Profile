@@ -466,6 +466,27 @@ for (const width of [1280, 375]) test(`Explorer at ${width}px: ${width > 980 ? "
   ok(noSideways(w), "no sideways scrolling");
 });
 
+for (const width of [1280, 375]) test(`Overview at ${width}px: ${width > 860 ? "intro beside two page previews, module sections alternate sides" : "one column, each module's picture above its text"}`, async () => {
+  const w = await open("", width);
+  const d = w.document;
+  await wait(() => d.querySelector("#dash nav a"));
+  for (const img of d.querySelectorAll(".ov img")) ok((await fetch(img.src, { cache: "no-store" })).ok, img.getAttribute("src") + " exists");
+  eq(d.querySelector("h1").textContent, "My media dashboard", "heading");
+  const r = el => el.getBoundingClientRect();
+  const [aw, hv] = d.querySelectorAll(".ov-feat");
+  eq([aw, hv].map(f => f.querySelector("h2").textContent).join(" | "), "Afterword | Hevy Exercise Explorer", "one section per module");
+  ok(/afterword\/$/.test(aw.querySelector(".ov-shot").getAttribute("href")) && hv.querySelector(".ov-shot").getAttribute("href") === "fitness/", "each picture leads to its module");
+  ok([...d.querySelectorAll(".ov-shot, .ov-stack")].every(e => e.getAttribute("aria-hidden") === "true") && [...d.querySelectorAll(".ov-shot")].every(a => a.tabIndex === -1), "pictures are decorative and skipped by the keyboard");
+  if (width > 860) {
+    ok(r(d.querySelector(".ov-stack")).left >= r(d.querySelector("h1")).right - 1 && getComputedStyle(d.querySelector(".ov-stack")).display !== "none", "two previews beside the intro");
+    ok(r(aw.querySelector(".ov-shot")).right <= r(aw.querySelector(".ov-copy")).left && r(hv.querySelector(".ov-copy")).right <= r(hv.querySelector(".ov-shot")).left, "Afterword picture on the left, explorer picture on the right");
+  } else {
+    eq(getComputedStyle(d.querySelector(".ov-stack")).display, "none", "intro previews left out on a phone");
+    ok([aw, hv].every(f => r(f.querySelector(".ov-shot")).bottom <= r(f.querySelector(".ov-copy")).top), "pictures above their text");
+  }
+  ok(noSideways(w), "no sideways scrolling");
+});
+
 test("Dashboard entrances lead to the real Hevy data: the bar's Fitness tab and both overview links", async () => {
   const w = await open("");
   await wait(() => w.document.querySelector("#dash nav a"));

@@ -480,6 +480,8 @@ for (const width of [1280, 375]) test(`Overview at ${width}px: ${width > 860 ? "
   ok([...d.querySelectorAll(".ov img")].filter(i => /afterword/.test(i.src)).every(i => /afterword-journal-/.test(i.src)), "Afterword pictures are of my own journal");
   ok(/my own journal/.test(aw.querySelector(".ov-note").textContent) && /fictional titles/.test(aw.querySelector(".ov-note").textContent) && /cover art/.test(aw.querySelector(".ov-note").textContent), "note explains the pictures and why the demo is fictional");
   ok(/afterword\/$/.test(aw.querySelector(".ov-shot").getAttribute("href")) && hv.querySelector(".ov-shot").getAttribute("href") === "fitness/", "each picture leads to its module");
+  const last = [...d.querySelectorAll("main a")].pop();
+  ok(last.textContent === "Back to portfolio" && last.getAttribute("href") === "../AOfolio/" && !/planned/i.test(d.querySelector("main").textContent), "ends with the way back to the portfolio, and no list of plans");
   ok([...d.querySelectorAll(".ov-shot, .ov-stack")].every(e => e.getAttribute("aria-hidden") === "true") && [...d.querySelectorAll(".ov-shot")].every(a => a.tabIndex === -1), "pictures are decorative and skipped by the keyboard");
   if (width > 860) {
     ok(r(d.querySelector(".ov-stack")).left >= r(d.querySelector("h1")).right - 1 && getComputedStyle(d.querySelector(".ov-stack")).display !== "none", "two previews beside the intro");

@@ -309,7 +309,7 @@ test("Portfolio: contact is an email link to the Work address, with LinkedIn as 
   ok(pdf && /PDF/.test(pdf.textContent), "PDF CV download");
   const r = await fetch(new URL("../../AOfolio/assets/images/Alex_Bashford_Placement_CV.pdf", import.meta.url));
   ok(r.ok && (await r.text()).startsWith("%PDF"), "PDF CV file exists");
-  ok(doc.querySelector('.hero a[href="#projects"]'), "View projects near the introduction");
+  ok(!doc.querySelector('.hero a[href="#projects"]'), "no View projects button in the introduction");
 });
 
 test("Portfolio #projects, #resume and #contact open their tabs", async () => {

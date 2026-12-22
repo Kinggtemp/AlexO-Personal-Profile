@@ -181,7 +181,7 @@ test("Hevy explorer: an older ?source=hevy link still opens the exercise and rep
   ok(d.title.startsWith("Pull Up (Weighted) × 6 · Exercise explorer"), "tab title names the exercise: " + d.title);
   eq(d.getElementById("exSel").value, "Pull Up (Weighted)", "exercise picked"); eq(d.getElementById("repSel").value, "6", "reps picked");
   ok(!d.getElementById("repWrap").hidden && d.getElementById("liftWrap").hidden, "rep picker shown, lift picker hidden");
-  // checked against the CSV export and the live API on 9 December 2026
+  // checked against the CSV export and the live API on 9 December 2026, and again on 22 December 2026
   eq(d.querySelectorAll("#chart circle").length, 32, "32 sessions"); eq(d.querySelectorAll("#table tbody tr").length, 32, "a table row per session");
   eq(stat(d, "n", "first", "last", "change", "max"), "32 | +10 kg | +10 kg | 0 kg | +15 kg", "sessions, first five, last five, the change between them, highest (added weight)");
   ok(/5 Oct 2026/.test(d.getElementById("tiles").textContent), "highest first reached on 5 October 2026");
@@ -198,7 +198,7 @@ test("Hevy explorer: the other two validated series, and changing the exercise u
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length);
   const tiles = () => stat(d, "n", "first", "last", "change", "max");
-  eq(tiles(), "23 | 50 kg | 60 kg | +10 kg | 65 kg", "leg extension × 6, the change is last five minus first five");
+  eq(tiles(), "24 | 50 kg | 60 kg | +10 kg | 65 kg", "leg extension × 6, the change is last five minus first five");
   ok(d.querySelector('#tiles [data-k="change"]').classList.contains("pos"), "a rise reads as positive");
   const sel = d.getElementById("exSel"); sel.value = "Iso-Lateral Low Row"; sel.dispatchEvent(new w.Event("change"));
   await wait(() => new URLSearchParams(w.location.search).get("exercise") === "Iso-Lateral Low Row");
@@ -375,7 +375,7 @@ test("Explorer: one real finding in the side panel, the snapshot date, and the c
   ok(d.getElementById("finding").closest(".fx-side") && d.getElementById("tiles").compareDocumentPosition(d.getElementById("finding")) & Node.DOCUMENT_POSITION_FOLLOWING, "finding sits in the side panel, after the summary");
   ok(/not a measure of underlying strength/.test(d.getElementById("findingNote").textContent), "no strength claim");
   ok(d.getElementById("findingShow").hidden, "no 'show this chart' button while it is showing");
-  ok(/9 Dec 2026/.test(d.getElementById("hvSnap").textContent) && /snapshot/.test(d.querySelector(".badge.live").textContent), "snapshot date at the top");
+  ok(/22 Dec 2026/.test(d.getElementById("hvSnap").textContent) && /snapshot/.test(d.querySelector(".badge.live").textContent), "snapshot date at the top");
   const notes = d.querySelector(".counts").textContent, rows = snap.exercises.reduce((n, e) => n + e.rows.length, 0);
   ok(notes.includes(`${snap.exercises.length} published exercises`) && notes.includes(rows.toLocaleString("en-GB") + " rows"), "notes match the snapshot: " + snap.exercises.length + " exercises, " + rows + " rows");
   ok(/second Hevy endpoint/.test(d.body.textContent) && /checks my summarising code/.test(d.body.textContent) && !/CSV export of the same log/.test(d.body.textContent), "honest about what the CSV check covers");
@@ -395,7 +395,7 @@ test("Explorer history: a new exercise adds a Back step; Back, Forward and Refre
   ok(!d().getElementById("findingShow").hidden, "a way back to the finding's chart");
   w.history.back();
   await wait(() => d().getElementById("exSel").value === "Leg Extension (Machine)" && d().getElementById("readout").textContent.includes("–40 ("));
-  eq([...d().querySelectorAll("#tiles .tile b")][0].textContent, "23", "leg extension again after Back");
+  eq([...d().querySelectorAll("#tiles .tile b")][0].textContent, "24", "leg extension again after Back");
   w.history.forward();
   await wait(() => d().getElementById("exSel").value === "Iso-Lateral Low Row" && d().querySelectorAll("#chart circle").length > 50);
   const before = w.location.search; w.location.reload();
@@ -423,11 +423,11 @@ test("Explorer layout: the summary reconciles, points can be inspected by pointe
   const w = await open("fitness/?exercise=" + encodeURIComponent("Leg Extension (Machine)") + "&reps=6&window=6&week=40");
   const d = w.document;
   await wait(() => d.querySelectorAll("#chart circle").length && d.body.dataset.snap === "ok");
-  ok(/Exercise Explorer · 89 exercises/.test(d.querySelector(".fx-meta").textContent) && /Hevy API snapshot · 9 Dec 2026/.test(d.querySelector(".badge.live").textContent), "compact header: name, exercise count, snapshot date");
+  ok(/Exercise Explorer · 91 exercises/.test(d.querySelector(".fx-meta").textContent) && /Hevy API snapshot · 22 Dec 2026/.test(d.querySelector(".badge.live").textContent), "compact header: name, exercise count, snapshot date");
   eq(d.querySelectorAll("#tiles .tile").length, 6, "six summary figures in one strip");
   const kg = k => parseFloat(stat(d, k));
   eq(kg("last") - kg("first"), kg("change"), "change = latest five minus first five");
-  eq(d.getElementById("tableCount").textContent, "· 23 sessions", "table says how many sessions it holds");
+  eq(d.getElementById("tableCount").textContent, "· 24 sessions", "table says how many sessions it holds");
   eq(d.querySelectorAll("#table tbody tr").length, d.querySelectorAll("#chart circle").length, "a table row for every point");
   const ro = d.getElementById("readout").textContent;
   ok(/fewer than 4 sessions/.test(ro) && /Not enough data/.test(ro) && !/No clear trend/.test(ro), "too few sessions reads 'Not enough data', never 'No clear trend': " + ro);

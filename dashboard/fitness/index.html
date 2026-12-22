@@ -94,22 +94,22 @@
         </div>
         <div data-source="hevy">
           <p>My own workouts since July 2025, read from the official Hevy API by a read-only importer. Its code and tests are public: <a href="https://github.com/Kinggtemp/hevy-explorer">github.com/Kinggtemp/hevy-explorer</a>. The API key and the raw records stay on my PC; this page loads a snapshot of the values it plots.</p>
-          <p><b>How it was checked.</b> I wrote the same download out as a CSV, one row per set, and summarised it again with separate code: all 2,230 published rows matched. That checks my summarising code, not Hevy's data. As an independent check, three series were fetched again from a second Hevy endpoint (exercise history) and matched session by session. The one difference found, an exercise Hevy renamed, is now handled.</p>
+          <p><b>How it was checked.</b> I wrote the same download out as a CSV, one row per set, and summarised it again with separate code: all <span data-hv="rows">2,230</span> published rows matched. That checks my summarising code, not Hevy's data. As an independent check, three series were fetched again from a second Hevy endpoint (exercise history) and matched session by session. The one difference found, an exercise Hevy renamed, is now handled. The same checks run before every weekly update.</p>
           <details class="counts">
             <summary>What the numbers count</summary>
             <ul>
-              <li><b>218 workouts and 3,618 sets</b> in the download of 22 December 2026, every set marked “normal” in Hevy (warm-up, drop and failure sets would be left out).</li>
-              <li><b>93 exercise names, 92 exercises.</b> Hevy renamed one exercise and kept its id, so its history is one series here, under the newer name.</li>
-              <li><b>91 published exercises.</b> One exercise is withheld for privacy, which removes 2 sets.</li>
-              <li><b>2,230 rows</b> summarise the remaining 3,616 sets: one row per exercise, date and rep count, keeping the heaviest set. Timed and distance exercises keep the longest set of the day.</li>
-              <li><b>One point per date.</b> Points are grouped by UK date. No date in this download has two workouts, so each point is one workout; if two ever fell on the same date, they would share a point, the best set of that day. One exercise logged twice within a workout counts once.</li>
+              <li><b><span data-hv="workouts">218</span> workouts and <span data-hv="sets">3,618</span> sets</b> in the download of <span data-hv="downloaded">22 December 2026</span>, <span data-hv="kinds">every set marked “normal” in Hevy (warm-up, drop and failure sets would be left out)</span>.</li>
+              <li><b><span data-hv="names">93</span> exercise names, <span data-hv="ids">92</span> exercises.</b> <span data-hv="renamed">Hevy renamed one exercise and kept its id, so its history is one series here, under the newer name.</span></li>
+              <li><b><span data-hv="exercises">91</span> published exercises.</b> <span data-hv="withheld">One exercise is withheld for privacy, which removes 2 sets.</span></li>
+              <li><b><span data-hv="rows">2,230</span> rows</b> summarise the remaining <span data-hv="kept">3,616</span> sets: one row per exercise, date and rep count, keeping the heaviest set. Timed and distance exercises keep the longest set of the day.</li>
+              <li><b>One point per date.</b> Points are grouped by UK date. <span data-hv="perdate">No date in this download has two workouts, so each point is one workout; if two ever fell on the same date, they would share a point, the best set of that day.</span> One exercise logged twice within a workout counts once.</li>
             </ul>
           </details>
         </div>
       </details>
     </div>
     <p class="tested" data-source="hevy"><a href="?source=demo">How I tested the method</a>: the test data has a plateau planted at a known week, so you can compare how long the method takes to detect it with how many false alarms it raises.</p>
-    <p class="later"><i aria-hidden="true"></i>Automatic refresh from Hevy: later release</p>
+    <p class="later" data-source="hevy">Checked for new workouts every week.</p>
   </section>
 </main>
 <footer class="dfoot"><span>Built by Alex Bashford.</span><a href="../case-study/">Case study</a><a href="../../AOfolio/">My Portfolio</a><span data-source="demo" hidden>Synthetic data in this view.</span><span data-source="hevy">My Hevy data, as a dated snapshot.</span><a data-source="hevy" href="https://github.com/Kinggtemp/hevy-explorer">Importer code</a><a data-source="hevy" href="?source=demo">How I tested the method</a></footer>

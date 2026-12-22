@@ -46,7 +46,12 @@ sets Hevy marks "normal" count.
 To test under the real base path locally, serve a folder that contains this repository as `AlexO-Personal-Profile/`
 and open `/AlexO-Personal-Profile/dashboard/`.
 
+## Weekly refresh of the training data
+
+Once a week a script on my PC downloads new workouts, cross-checks them, runs the tests in `tests/` and, only if all of that
+passes, updates `fitness/hevy-snapshot.json`, the card chart and every number marked `data-hv` in the pages. The page itself
+never connects to Hevy.
+
 ## Not in this release
 
-Automatic refresh from Hevy (the explorer shows a snapshot), a hosted Afterword with accounts, and licensed cover data. None of these are
-needed for anything on this site.
+A hosted Afterword with accounts, and licensed cover data. Neither is needed for anything on this site.

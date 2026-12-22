@@ -17,7 +17,7 @@
 <body>
 <a class="skip" href="#view" id="skip">Skip to content</a>
 <header class="dash" id="dash" data-tab="afterword"></header>
-<div class="demo-note" role="note"><p><b>Demo</b> · fictional data · no sign-in · your changes stay in this browser</p><p class="demo-try"><span>Try:</span> <a href="#hall-of-fame">rank the Hall of Fame</a> <a href="#t-d-game-lighthouse">open a title</a> <a href="#u/mara">a public profile</a></p><button type="button" data-demo-reset="1">Reset demo</button></div>
+<div class="demo-note" role="note"><p><b>Demo</b> · fictional data · no sign-in · your changes stay in this browser</p><p class="demo-try"><span>Try:</span> <a href="#tv">make a tier list</a> <a href="#t-d-game-lighthouse">open a title</a> <a href="#u/mara">a public profile</a></p><button type="button" data-demo-reset="1">Reset demo</button></div>
 <noscript><p class="demo-note">This demo needs JavaScript.</p></noscript>
 <div class="app" id="app">
 <aside id="side" aria-label="Afterword navigation">
@@ -46,9 +46,10 @@
   <label>Category<select id="fType"></select></label>
   <label>Status<select id="fStatus"></select></label>
   <label>Rating (0–10)<input id="fRating" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="e.g. 9.7"></label>
-  <label>Hall of Fame rank<select id="fFav"><option value="0">Not ranked</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label>Rank<select id="fFav"></select></label>
+  <label>Tier<select id="fTier"></select></label>
   <label>Finished on<input id="fDone" type="date"></label>
-  <label>Note<input id="fNote" maxlength="200" placeholder="Season 2, replay, etc."></label>
+  <label class="full">Note<input id="fNote" maxlength="200" placeholder="Season 2, replay, etc."></label>
   <div class="dacts"><button type="button" class="del" id="fDel">Delete</button><button type="button" id="fCancel">Cancel</button><button class="pri" id="fSave">Save</button></div>
 </form></dialog>
 <dialog id="nameDlg"><form id="nameFrm" method="dialog">
@@ -60,6 +61,11 @@
   <h2 class="full" id="askT"></h2>
   <p class="full" id="askP"></p>
   <div class="dacts"><button value="cancel" id="askCancel">Cancel</button><button class="pri" value="ok" id="askOk"></button></div>
+</form></dialog>
+<dialog id="placeDlg" aria-labelledby="plT"><form method="dialog">
+  <div class="full plrow"><div class="cv" id="plCv"></div><div><p class="note" id="plN" role="status"></p><h2 id="plT"></h2><p id="plP">Which tier does it belong in?</p></div></div>
+  <div class="full pkt" id="plK"></div>
+  <div class="dacts"><button type="button" class="del" id="plBack">Back</button><button type="button" id="plSkip">Skip</button><button class="pri" id="plDone">Done</button></div>
 </form></dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="undoBtn">Undo</button><button id="toastX" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 </body>

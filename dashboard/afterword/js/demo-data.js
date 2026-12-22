@@ -58,6 +58,49 @@ const visitorItems = [
   { id: "d-char-wren", title: "Professor Odile Wren", type: "char", status: "done", rating: null, fav: 3, from: "Starfall Academy", updated: "2025-12-20" },
 ];
 
+// A bigger watchlist, so the tier lists and rankings have something in them: [id, title, tier, rank, rating, finished].
+// Ranks 1 to 5 are the Hall of Fame; no tier or rank means it is still waiting to be placed.
+const more = (type, rows) => rows.map(([id, title, tier, rank, rating, finished], i) => ({
+  id: `d-${type}-${id}`, title, type, status: "done", rating, finished, updated: finished,
+  fav: rank <= 5 ? rank : 0, ord: rank > 5 ? rank * 1000 : 0, tier, tpos: tier ? (i + 10) * 1000 : 0,
+}));
+const moreItems = [
+  ...more("tv", [
+    ["pell", "Dr Pell's Weather Clinic", "S", 4, 9.0, "2026-02-11"],
+    ["choir", "The Marrow Street Choir", "A", 5, 8.7, "2025-12-05"],
+    ["kites", "Kites Over Ketterby", "A", 6, 8.5, "2025-07-19"],
+    ["pinfold", "Pinfold & Daughters", "A", 7, 8.4, "2026-04-02"],
+    ["ferry", "A Ferry to Nowhere Much", "B", 8, 7.9, "2025-05-27"],
+    ["tinsmith", "Tinsmith County", "B", 9, 7.6, "2025-03-14"],
+    ["brackwater", "The Brackwater Tapes", "B", 10, 7.5, "2026-06-30"],
+    ["ostrich", "Ostrich Court", "C", 0, 6.4, "2025-02-08"],
+    ["umbrella", "Umbrella Repair, Since 1904", "C", 0, 6.1, "2025-01-23"],
+    ["understudies", "The Understudies of Vell", "D", 0, 4.8, "2025-04-16"],
+    ["dunmarrow", "Two Moons Over Dunmarrow", "", 0, null, "2026-10-09"],
+    ["cartwheels", "Tea with the Cartwheels", "", 0, null, "2026-11-15"],
+  ]),
+  ...more("toon", [
+    ["bramble", "Bramble & Bolt Save Teatime", "S", 1, 9.3, "2026-07-12"],
+    ["tinmoon", "The Tin Moon Brigade", "A", 2, 8.6, "2025-10-28"],
+    ["newt", "Professor Newt's Night School", "A", 3, 8.2, "2026-01-09"],
+    ["wobblestone", "Wobblestone", "C", 0, 6.7, "2025-06-21"],
+    ["clementine", "Clementine of the Cloud Yard", "", 0, null, "2026-11-02"],
+  ]),
+  ...more("game", [
+    ["moss", "Moss Harbour Courier", "A", 4, 8.6, "2026-03-29"],
+    ["lanterns", "Nine Lanterns Deep", "A", 5, 8.5, "2025-11-17"],
+    ["gearwick", "Gearwick Rally", "B", 6, 7.8, "2025-08-24"],
+    ["burrow", "Burrow & Barrow", "B", 7, 7.7, "2025-12-30"],
+    ["snowglobe", "Snowglobe Tactics", "B", 0, 7.4, "2026-01-18"],
+    ["teacup", "Tilt the Teacup", "C", 0, 6.2, "2025-06-06"],
+    ["rustwater", "Rustwater Relay", "", 0, null, "2026-09-13"],
+    ["paperclip", "The Paperclip Voyage", "", 0, null, "2026-10-26"],
+  ]),
+];
+// Tiers for the titles above, best first within each tier. "Night Shift at Kettle Row" and a few others are left for the visitor to place.
+const TIERED = { S: ["d-tv-lantern", "d-game-lighthouse", "d-film-satellites", "d-anime-starfall", "d-book-cartographer", "d-char-marlowe"], A: ["d-tv-orchard", "d-game-driftwood", "d-film-harbour", "d-manga-clockmaker", "d-char-pip"], B: ["d-anime-ember", "d-book-smallhours"], D: ["d-game-copper"] };
+for (const tier in TIERED) TIERED[tier].forEach((id, i) => Object.assign(visitorItems.find(x => x.id === id), { tier, tpos: (i + 1) * 1000 }));
+
 const maraItems = [
   { id: "m-1", title: "The Lantern Coast", type: "tv", status: "done", rating: 8.6, fav: 1, cover: "lantern-coast.svg", review: "Mara's own review, which stays private", note: "Mara's private note" },
   { id: "m-2", title: "Velvet Static", type: "tv", status: "done", rating: 8.1, fav: 2, cover: "velvet-static.svg", desc: "A description that is never shared publicly." },
@@ -71,7 +114,7 @@ const maraItems = [
 
 export const DEMO = {
   // The demo account: Robin, a fictional collector. A visitor's changes to it are kept in their own browser.
-  visitor: { profile: { name: "Robin", handle: "robin", visibility: "private" }, covers: "robin/", items: visitorItems },
+  visitor: { profile: { name: "Robin", handle: "robin", visibility: "private" }, covers: "robin/", items: [...visitorItems, ...moreItems] },
   // Other demo people. Mara's covers share some file names with Robin's on purpose: each person's images stay their own.
   others: [{ user_id: "demo-mara", profile: { name: "Mara", handle: "mara", visibility: "public" }, covers: "mara/", items: maraItems }],
 };

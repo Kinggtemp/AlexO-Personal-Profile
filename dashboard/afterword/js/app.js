@@ -1,10 +1,10 @@
 // Afterword app: the journal's interface, for any number of accounts. Data access goes through backend.js.
-import {TYPES,isChar,media,TK,SLUG,STATUS,esc,pad,today,MAX,newId,clean,ID_RE} from "./model.js";
+import {TYPES,isChar,media,TK,SLUG,STATUS,esc,pad,today,MAX,newId,clean,ID_RE,TIERS,ranking,rankOf,nextRank,rankAt,tierList,tierAt} from "./model.js";
 import {makeBackend} from "./backend.js";
 const $=id=>document.getElementById(id);
 // Browser storage. Each account's entries and unsaved changes are kept under its own key, and removed on sign-out,
 // so a shared browser never shows one person's collection to another. Display settings are shared.
-const LSF="afterword.app.feat",LSM="afterword.app.mini",LSV="afterword.app.view";
+const LSM="afterword.app.mini",LSV="afterword.app.view",LSC="afterword.app.cat";
 let LS="afterword.app.local",LSP="afterword.app.unsaved.local";
 const greet=()=>{const h=new Date().getHours();return h>=5&&h<12?"Good morning":h>=12&&h<18?"Good afternoon":"Good evening"};
 const listJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
@@ -13,7 +13,7 @@ const ROUTES={home:"Home","hall-of-fame":"Hall of Fame",backlog:"Backlog",librar
 ICON.quotes='<path d="M5 7h5v5c0 3-1.6 5-4.5 6M14 7h5v5c0 3-1.6 5-4.5 6"/>';ICON.reviews='<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/>';
 
 const PAGE=60;
-let items=[],db=null,assets=null,mode="local",me="",filt={status:"",sort:"updated",q:"",view:"grid",limit:PAGE},featIdx=0,editId=null,undo=null,pend=null,pendUrl="",dropCover=false,lastRoute="",opener=null;
+let items=[],db=null,assets=null,mode="local",me="",filt={status:"",sort:"updated",q:"",view:"grid",cat:"tier",limit:PAGE},editId=null,undo=null,pend=null,pendUrl="",dropCover=false,lastRoute="",opener=null;
 // sync state: conn is local | loading | slow | ok | error. pending holds writes not yet confirmed (id -> item, or null for a delete); failed holds the ids whose last write failed.
 let conn="local",unsub=null,loadT=0,stale=[];const pending=new Map(),failed=new Set();
 // account state: auth is checking | none (no backend: this browser only) | out | in | error. prof is the signed-in profile.
@@ -22,17 +22,17 @@ let be=null,user=null,auth="checking",prof={name:"",handle:null,visibility:"priv
 const urls=new Map(),asked=new Set();
 // the demo backend (demo.js): a fictional collection in this browser, with Reset in place of sign-out and account deletion
 const demo=()=>!!(be&&be.demo);
-try{if(localStorage.getItem(LSV)==="list")filt.view="list";featIdx=+localStorage.getItem(LSF)||0;if(localStorage.getItem(LSM)==="1")$("app").classList.add("mini")}catch(e){}
+try{if(localStorage.getItem(LSV)==="list")filt.view="list";setCat(localStorage.getItem(LSC));if(localStorage.getItem(LSM)==="1")$("app").classList.add("mini")}catch(e){}
 function loadStale(){stale=[];try{const s=JSON.parse(localStorage.getItem(LSP)||"[]");if(Array.isArray(s))stale=s.filter(x=>Array.isArray(x)&&typeof x[0]==="string"&&ID_RE.test(x[0])).map(([id,it])=>[id,it&&typeof it==="object"?clean({...it,id}):null])}catch(e){}}
 
 function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LS));if(Array.isArray(v))return v}catch(e){}return null}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
-function rankPut(it,fav,oldType){const clash=fav?items.find(x=>x.type===it.type&&x.fav===fav&&x.id!==it.id):null;const swap=clash?{...clash,fav:oldType===it.type?(items.find(x=>x.id===it.id)?.fav||0):0}:null;return swap?put({...it,fav},swap):put({...it,fav})}
-function moveRank(t,id,to){const slots=[1,2,3,4,5].map(n=>items.find(i=>i.type===t&&i.fav===n)||null);const from=slots.findIndex(x=>x&&x.id===id);
- if(from<0||to<1||to>5||from===to-1)return false;const j=to-1,mover=slots[from];
- if(!slots[j]){slots[j]=mover;slots[from]=null}else{slots.splice(from,1);slots.splice(j,0,mover)}
- const changed=[];slots.forEach((x,i)=>{if(x&&x.fav!==i+1)changed.push({...x,fav:i+1})});if(!changed.length)return false;
- const before=changed.map(c=>({...items.find(i=>i.id===c.id)}));settle={id:mover.id,at:performance.now()};put(...changed);toast(`Moved ${mover.title} to #${to}`,()=>put(...before));return true}
+// Saves a change of rank or tier, settles the moved cover into place and offers Undo. Undo puts back only the places, so other edits made meanwhile are kept.
+const places=ch=>ch.map(c=>items.find(i=>i.id===c.id)).filter(Boolean).map(({id,fav,ord,tier,tpos})=>({id,fav,ord,tier,tpos}));
+const putBack=was=>was.flatMap(p=>{const x=items.find(i=>i.id===p.id);return x?[{...x,...p}]:[]});
+function arrange(ch,id,msg){if(!ch.length)return false;const was=places(ch);settle={id,at:performance.now()};put(...ch);toast(msg,()=>put(...putBack(was)));return true}
+function moveRank(id,to){const it=items.find(i=>i.id===id);if(!it||to<0||to===rankOf(items,it))return false;return arrange(rankAt(items,it,to),id,to?`Moved ${it.title} to #${to}`:`Took ${it.title} out of the ranking`)}
+function moveTier(id,k,before){const it=items.find(i=>i.id===id);if(!it)return false;return arrange(tierAt(items,it,k,before),id,!k?`Took ${it.title} out of the tiers`:it.tier===k?`Moved ${it.title} within ${k} tier`:`Moved ${it.title} to ${k} tier`)}
 // Replaces the collection in one step: one render, then every delete and write goes through sync().
 async function replaceAll(list){list=list.map(clean);const keep=new Set(list.map(x=>x.id)),gone=items.filter(it=>!keep.has(it.id)).map(it=>it.id);
  items=list.slice();render();saveLocal();if(mode==="db")await sync([...gone.map(id=>[id,null]),...list.map(it=>[it.id,it])])}
@@ -71,7 +71,8 @@ function art(it){let x=hash(it.title+it.type)%2147483646+1;const r=()=>(x=x*1680
  return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="300" fill="${c}" style="filter:hue-rotate(${Math.round(r()*40-20)}deg) brightness(${(.72+r()*.22).toFixed(2)}) saturate(.9)"/>${g}<rect width="200" height="300" fill="url(#shade)"/><text x="14" y="26" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#fff" opacity=".85">${TYPES[it.type].n}</text><g font-family="Sora,sans-serif" font-weight="800" font-size="${fs}" fill="#fff" letter-spacing="-.6">${tx}</g></svg>`}
 const cvImg=(src,alt,lazy=true)=>{const l=lazy?' loading="lazy"':"";return `<img class="cvbg" src="${src}" alt="" aria-hidden="true"${l}><img class="cvfit" src="${src}" alt="${alt}"${l}>`};
 const cover=it=>{const src=img(it.cover);return `<div class="cv">${src?cvImg(src,`Cover of ${esc(it.title)}`):art(it)}</div>`};
-const rate=it=>it.rating!=null?`${esc(it.rating)}/10`:"Not rated";
+// a cover inside a link or button that already names the title
+const pic=it=>{const src=img(it.cover);return src?cvImg(src,""):art(it)};
 
 // routing
 function route(){let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}if(/^u\/[a-z0-9_]{3,30}$/.test(h))return h;if(/^t-/.test(h)&&items.some(i=>"t-"+i.id===h))return h;return ROUTES[h]||SLUG[h]?h:"home"}
@@ -79,44 +80,51 @@ const itemOf=r=>/^t-/.test(r)?items.find(i=>"t-"+i.id===r):null;
 let editing={};
 const catOf=r=>SLUG[r]||"";
 const plur=t=>t==="tv"?"TV shows":TYPES[t].p.toLowerCase();
+const an=w=>(/^[aeiou]/i.test(w)?"an ":"a ")+w;
+function setCat(v){filt.cat=["tier","rank","all"].includes(v)?v:"tier"}
 
 // shared pieces
-function statsHTML(list,t){const vm=list.filter(media),done=vm.filter(i=>i.status==="done"),rated=vm.filter(i=>i.rating!=null);
- const avg=rated.length?(rated.reduce((s,i)=>s+i.rating,0)/rated.length).toFixed(1):"–";
+function statsHTML(){const vm=items.filter(media),nc=items.filter(isChar).length,done=vm.filter(i=>i.status==="done"),rated=vm.filter(i=>i.rating!=null);
  const mix=TK.filter(k=>k!=="char").map(k=>[k,items.filter(i=>i.type===k).length]).filter(x=>x[1]);
- const cells=t==="char"?((w)=>[[list.length,list.length===1?"favourite character":"favourite characters"],[w,w===1?"world they come from":"worlds they come from"]])(new Set(list.map(i=>i.from.toLowerCase()).filter(Boolean)).size):[[vm.length,t?(vm.length===1?TYPES[t].one:plur(t))+" in your collection":(vm.length===1?"title":"titles")+" in your collection"],[done.length,"finished"],t?[vm.filter(i=>i.status==="active").length,"on the go"]:[items.filter(isChar).length,items.filter(isChar).length===1?"favourite character":"favourite characters"],[avg,rated.length?`average of ${rated.length} rated`:"average rating"]];
- return `<div class="stats">${cells.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join("")}${!t&&mix.length?`<div class="mix"><span>Collection mix</span><div class="strip">${mix.map(([k,n])=>`<i style="--c:var(--${k});flex:${n}" title="${TYPES[k].p}: ${n}"></i>`).join("")}</div><div class="legend">${mix.map(([k,n])=>`<span style="--c:var(--${k})">${TYPES[k].p} ${n}</span>`).join("")}</div></div>`:""}</div>`}
+ const cells=[[vm.length,(vm.length===1?"title":"titles")+" in your collection"],[done.length,"finished"],[nc,nc===1?"favourite character":"favourite characters"],[avgOf(rated),rated.length?`average of ${rated.length} rated`:"average rating"]];
+ return `<div class="stats">${cells.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join("")}${mix.length?`<div class="mix"><span>Collection mix</span><div class="strip">${mix.map(([k,n])=>`<i style="--c:var(--${k});flex:${n}" title="${TYPES[k].p}: ${n}"></i>`).join("")}</div><div class="legend">${mix.map(([k,n])=>`<span style="--c:var(--${k})">${TYPES[k].p} ${n}</span>`).join("")}</div></div>`:""}</div>`}
+const avgOf=rated=>rated.length?(rated.reduce((s,i)=>s+i.rating,0)/rated.length).toFixed(1):"–";
 const EICON={go:'<path d="M8 5.5v13l10.5-6.5z"/>',backlog:ICON.backlog,star:ICON["hall-of-fame"],search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
 const empty=(text,btn,ic="plus")=>`<div class="empty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${EICON[ic]}</svg><span>${text}</span>${btn||""}</div>`;
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>';
 // one media card, used everywhere: cover (2:3), status badge, title, category, rating, optional rank and action
-const ARW={l:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',r:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'};
+const ARW={l:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',r:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',u:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',d:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',a:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
+// the class and inline delay of a cover that has just been moved, so a redraw doesn't restart its settle
+function settling(id){const ms=settle.id===id?performance.now()-settle.at:1e9;return ms<420?[" settle",`;--sd:-${Math.round(ms)}ms`]:["",""]}
 function card(it,o={}){const c=isChar(it),id=esc(it.id);
  const badge=!c&&it.status!=="done"&&!o.noBadge?`<span class="bdg ${it.status}">${STATUS[it.status]}</span>`:"";
  const rt=!c&&it.rating!=null?`<span class="rt">${STAR}${esc(it.rating)}</span>`:"";
- const meta=o.meta!=null?`<span>${esc(o.meta)}</span>`:c?`<span>${esc(it.from||"Character")}</span>`:`<i class="dot"></i><span>${TYPES[it.type].n}${rt?" · "+rt:it.status==="done"?" · Not rated":""}</span>`;
+ const meta=o.meta!=null?`<span>${esc(o.meta)}</span>`:c?`<span>${esc(it.from||"Character")}</span>`:o.sm==="cat"?rt:o.sm?`<i class="dot"></i><span>${TYPES[it.type].n}</span>${rt}`:`<i class="dot"></i><span>${TYPES[it.type].n}${rt?" · "+rt:it.status==="done"?" · Not rated":""}</span>`;
  const label=`${o.rank?"Number "+o.rank+": ":""}${it.title}, ${TYPES[it.type].n}${c?"":", "+STATUS[it.status]}${!c&&it.rating!=null?", rated "+it.rating+" out of 10":""}`;
  const mv=o.dnd&&o.rank?`<div class="mv"><button id="mv-${id}-l" data-mv="${id}:-1"${o.rank===1?" disabled":""} aria-label="${o.rank===1?esc(it.title)+" is already number 1":"Move "+esc(it.title)+" up to number "+(o.rank-1)}">${ARW.l}</button><button id="mv-${id}-r" data-mv="${id}:1"${o.rank===5?" disabled":""} aria-label="${o.rank===5?esc(it.title)+" is already number 5":"Move "+esc(it.title)+" down to number "+(o.rank+1)}">${ARW.r}</button></div>`:"";
- const sd=o.dnd&&settle.id===it.id?performance.now()-settle.at:1e9;
- return `<article class="mc${o.rank?" rk":""}${sd<420?" settle":""}"${o.dnd?` data-id="${id}"`:""} style="--c:var(--${it.type})${sd<420?`;--sd:-${Math.round(sd)}ms`:""}">${o.ro?`<div class="hit ro">`:`<a class="hit" href="#t-${id}" aria-label="${esc(label)}">`}<span class="fr">${o.rank?`<span class="rkn" aria-hidden="true">${o.rank}</span>`:""}<span class="cv">${img(it.cover)?cvImg(img(it.cover),""):art(it)}${badge}</span></span><span class="ttl">${esc(it.title)}</span>${o.ro?"</div>":"</a>"}<p class="k${o.hot?" hot":""}">${o.hot?'<i class="dot"></i>':""}${meta}</p>${o.act?`<button class="act" data-${o.act[1]}="${id}">${o.act[0]}</button>`:""}${mv}</article>`}
-const slotEmpty=(t,n)=>`<article class="mc rk" style="--c:var(--${t})"><button class="hit" data-pick="${t}:${n}" aria-label="Choose your number ${n} ${TYPES[t].one}"><span class="fr"><span class="rkn" aria-hidden="true">${n}</span><span class="cv none">Add your #${n}</span></span><span class="ttl">&nbsp;</span></button></article>`;
+ const st=o.dnd?settling(it.id):["",""];
+ return `<article class="mc${o.rank?" rk":""}${st[0]}"${o.dnd?` data-id="${id}"`:""} style="--c:var(--${it.type})${st[1]}">${o.ro?`<div class="hit ro">`:`<a class="hit" href="#t-${id}" aria-label="${esc(label)}">`}<span class="fr">${o.rank?`<span class="rkn" aria-hidden="true">${o.rank}</span>`:""}<span class="cv">${pic(it)}${badge}</span></span><span class="ttl">${esc(it.title)}</span>${o.ro?"</div>":"</a>"}${meta?`<p class="k${o.hot?" hot":""}">${o.hot?'<i class="dot"></i>':""}${meta}</p>`:""}${o.act?`<button class="act" data-${o.act[1]}="${id}">${o.act[0]}</button>`:""}${mv}</article>`}
+const slotEmpty=(t,n)=>`<article class="mc rk" style="--c:var(--${t})"><button class="hit" data-pick="${t}:${n}" aria-label="Choose your number ${n} ${TYPES[t].one}"><span class="fr"><span class="rkn" aria-hidden="true">${n}</span><span class="cv none">Add</span></span><span class="ttl">&nbsp;</span></button></article>`;
+// the smallest card, for the tier list and the ranking: a cover, an optional rank and title, and buttons that move it
+function tile(it,o={}){const id=esc(it.id),st=settling(it.id);
+ return `<div class="pc${o.n&&o.n<6?" tp":""}${st[0]}" data-id="${id}"${o.n?` data-n="${o.n}"`:""} style="--c:var(--${it.type})${st[1]}"><a class="hit" href="#t-${id}" title="${esc(it.title)}" aria-label="${esc((o.n?`Number ${o.n}: `:"")+it.title+(it.tier&&!o.n?`, ${it.tier} tier`:""))}">${o.n?`<span class="n" aria-hidden="true">${o.n}</span>`:""}<span class="cv">${pic(it)}</span>${o.t?`<b>${esc(it.title)}</b>`:""}</a>${o.mv?`<div class="mv">${o.mv.map(([k,attr,off,label])=>`<button id="mv-${id}-${k}" ${attr}${off?" disabled":""} aria-label="${esc(label)}">${ARW[k]}</button>`).join("")}</div>`:""}</div>`}
 const sec=(title,sub,body)=>`<section class="sec"><div class="hd"><h2>${title}</h2>${sub?`<p>${sub}</p>`:""}</div>${body}</section>`;
-function goHTML(list,t){const act=list.filter(media).filter(i=>i.status==="active").sort((a,b)=>b.updated.localeCompare(a.updated));
+function goHTML(){const act=items.filter(media).filter(i=>i.status==="active").sort((a,b)=>b.updated.localeCompare(a.updated));
  return act.length?`<div class="row">${act.map(it=>card(it,{act:["Mark finished","finish"],noBadge:true})).join("")}</div>`
-  :empty(`Nothing on the go${t?" in "+plur(t):""} right now. Add what you're ${t==="game"?"playing":t==="book"||t==="manga"?"reading":t?"watching":"watching, playing or reading"} and it shows up here.`,`<button data-add="${t||""}" data-status="active">Add ${t?"a "+TYPES[t].one:"title"}</button>`,"go")}
-function backlogHTML(list,t){const nx=list.filter(media).filter(i=>i.status==="planned"||i.status==="paused").sort((a,b)=>a.updated.localeCompare(b.updated));
+  :empty("Nothing on the go right now. Add what you're watching, playing or reading and it shows up here.",`<button data-add="" data-status="active">Add title</button>`,"go")}
+function backlogHTML(){const nx=items.filter(media).filter(i=>i.status==="planned"||i.status==="paused").sort((a,b)=>a.updated.localeCompare(b.updated));
  return nx.length?`<div class="row">${nx.map(it=>card(it,{act:["Start","start"]})).join("")}</div>`
-  :empty(`Your backlog${t?" of "+plur(t):""} is empty. Save things you mean to get to, so they're waiting when you have time.`,`<button data-add="${t||""}" data-status="planned">Add to backlog</button>`,"backlog")}
-function hofHTML(types,link){return `<div class="hof">${types.map(t=>`<div class="hrow" style="--c:var(--${t})"><h3><i class="dot"></i>${link?`<a href="#${TYPES[t].slug}">${TYPES[t].p}</a>`:TYPES[t].p}</h3><div class="five" data-type="${t}">${[1,2,3,4,5].map(n=>{const it=items.find(i=>i.type===t&&i.fav===n);return it?card(it,{rank:n,noBadge:true,dnd:true}):slotEmpty(t,n)}).join("")}</div></div>`).join("")}</div>`}
+  :empty("Your backlog is empty. Save things you mean to get to, so they're waiting when you have time.",`<button data-add="" data-status="planned">Add to backlog</button>`,"backlog")}
+function hofHTML(){return `<div class="hof">${TK.map(t=>`<div class="hrow" style="--c:var(--${t})"><h3><i class="dot"></i><a href="#${TYPES[t].slug}">${TYPES[t].p}</a></h3><div class="five" data-type="${t}">${[1,2,3,4,5].map(n=>{const it=items.find(i=>i.type===t&&i.fav===n);return it?card(it,{rank:n,noBadge:true,sm:"cat",dnd:true}):slotEmpty(t,n)}).join("")}</div></div>`).join("")}</div>`}
 // The full list of a page: status filter, sort, posters or a table, 60 at a time.
-function listHTML(list){const q=filt.q.trim().toLowerCase();
+function listHTML(list,t){const q=filt.q.trim().toLowerCase();
  let rows=list.filter(i=>(!filt.status||(media(i)&&i.status===filt.status))&&(!q||i.title.toLowerCase().includes(q)||i.note.toLowerCase().includes(q)||i.from.toLowerCase().includes(q)));
  rows.sort(filt.sort==="title"?(a,b)=>a.title.localeCompare(b.title):filt.sort==="rating"?(a,b)=>(b.rating??-1)-(a.rating??-1):filt.sort==="type"?(a,b)=>TK.indexOf(a.type)-TK.indexOf(b.type)||(a.fav||9)-(b.fav||9):(a,b)=>b.updated.localeCompare(a.updated)||TK.indexOf(a.type)-TK.indexOf(b.type)||(a.fav||9)-(b.fav||9));
  const tools=`<div class="tools"><select id="statusSel" aria-label="Filter by status"><option value="">Any status</option>${Object.keys(STATUS).map(s=>`<option value="${s}"${filt.status===s?" selected":""}>${STATUS[s]}</option>`).join("")}</select><select id="sortSel" aria-label="Sort">${[["updated","Recently updated"],["rating","Highest rated"],["title","Title A–Z"],["type","Category"]].map(([v,n])=>`<option value="${v}"${filt.sort===v?" selected":""}>${n}</option>`).join("")}</select>${q?`<span class="note inl">${rows.length} ${rows.length===1?"match":"matches"} for “${esc(filt.q.trim())}”</span><button class="lk" data-clearq="1">Clear search</button>`:""}<div class="seg" role="group" aria-label="Show as">${[["grid","Posters"],["list","List"]].map(([v,n])=>`<button data-view="${v}" aria-pressed="${filt.view===v}">${n}</button>`).join("")}</div></div>`;
  const shown=rows.slice(0,filt.limit),left=rows.length-shown.length;
  const more=left?`<div class="more"><p class="note">Showing ${shown.length} of ${rows.length}</p><button data-more="1">Show ${Math.min(left,PAGE)} more</button></div>`:"";
- if(rows.length&&filt.view==="grid")return tools+`<div class="grid" id="lst">${shown.map(it=>card(it)).join("")}</div>`+more;
- return tools+(rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Title</th><th>Category</th><th>Status</th><th class="num">Rating</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="lst">${shown.map(it=>`<tr><td data-l="Title"><span class="t">${cover(it)}<span><a href="#t-${esc(it.id)}">${esc(it.title)}</a> ${it.fav?`<span class="tag">Hall of Fame #${it.fav}</span>`:""}</span></span></td><td data-l="Category"><span class="k" style="--c:var(--${it.type})"><i class="dot"></i> ${TYPES[it.type].n}</span></td><td data-l="Status">${isChar(it)?(it.from?"From "+esc(it.from):"–"):`<span class="st">${STATUS[it.status]}</span>`}</td><td class="num" data-l="Rating">${!isChar(it)&&it.rating!=null?esc(it.rating)+" / 10":"–"}</td><td class="num" data-l=""><button class="lk" data-edit="${esc(it.id)}">Edit</button></td></tr>`).join("")}</tbody></table></div>`+more
+ if(rows.length&&filt.view==="grid")return tools+`<div class="grid" id="lst">${shown.map(it=>card(it,{sm:t?"cat":"lib",act:t&&filt.status==="active"?["Finished","finish"]:t&&filt.status==="planned"?["Start","start"]:null,noBadge:!!filt.status})).join("")}</div>`+more;
+ return tools+(rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Title</th><th>Category</th><th>Status</th><th class="num">Rating</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="lst">${shown.map(it=>`<tr><td data-l="Title"><span class="t">${cover(it)}<span><a href="#t-${esc(it.id)}">${esc(it.title)}</a> ${it.fav?`<span class="tag">Hall of Fame #${it.fav}</span>`:""}${it.tier?` <span class="tag">${it.tier} tier</span>`:""}</span></span></td><td data-l="Category"><span class="k" style="--c:var(--${it.type})"><i class="dot"></i> ${TYPES[it.type].n}</span></td><td data-l="Status">${isChar(it)?(it.from?"From "+esc(it.from):"–"):`<span class="st">${STATUS[it.status]}</span>`}</td><td class="num" data-l="Rating">${!isChar(it)&&it.rating!=null?esc(it.rating)+" / 10":"–"}</td><td class="num" data-l=""><button class="lk" data-edit="${esc(it.id)}">Edit</button></td></tr>`).join("")}</tbody></table></div>`+more
   :empty(q||filt.status?"Nothing matches. Try a different search or status.":"Nothing here yet. Add something you love.",q||filt.status?`<button data-clearq="1">Clear filters</button>`:`<button data-add="1">Add title</button>`,q||filt.status?"search":"plus"))}
 
 // views
@@ -125,19 +133,37 @@ function viewHome(){const nm=me?`<button class="nm" id="nameBtn" aria-label="Cha
  const d=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
  const n1=TK.map(t=>items.find(i=>i.type===t&&i.fav===1)).filter(Boolean);
  const f=n1.find(hasBd)||n1.find(i=>img(i.cover))||n1[0];
- return `<div class="hero home${f?` dh${hasBd(f)?" bd":""}`:""}">${f?backdrop(f):""}<div><p class="hi">${esc(d)}</p><h1>${greet()}${me?", "+nm:""}.</h1><p class="meta">${items.length?`Your collection holds ${vm.length} ${vm.length===1?"title":"titles"}${nc?` and ${nc} favourite ${nc===1?"character":"characters"}`:""}${f?`. Your #1 ${TYPES[f.type].one} is <a href="#t-${esc(f.id)}">${esc(f.title)}</a>.`:`${cats.length?", across "+esc(listJoin(cats)):""}.`}`:"Nothing here yet. Start with the stories that shaped you."}</p><div class="acts"><button class="pri" data-add="1">Add title</button>${me?"":`<button id="nameBtn">Add your name</button>`}</div></div>${statsHTML(items,"")}</div>`
- +sec("Your number ones",`<a href="#hall-of-fame">Full Hall of Fame</a>`,n1.length?`<div class="n1w"><div class="row">${n1.map(it=>card(it,{meta:"#1 "+TYPES[it.type].one,hot:true,noBadge:true})).join("")}</div></div>`:empty("Rank your favourites in the Hall of Fame and your number one in each category appears here.",`<a class="btn pri" href="#hall-of-fame">Open the Hall of Fame</a>`))
- +sec("On the go","",goHTML(items,""))
- +sec("Backlog",`<a href="#backlog">See all</a>`,backlogHTML(items,""))}
-function viewHall(){return `<div class="ph"><h1>Hall of Fame</h1><p>Your all-time top 5 in each category. Drag a cover to reorder (on touch, press and hold first), or use its arrows.</p></div>`+`<div class="sec lead">${hofHTML(TK,true)}</div>`}
-function viewBacklog(){return `<div class="ph"><h1>Backlog</h1><p>What you're in the middle of, and what you've saved for later.</p></div>`+sec("On the go","",goHTML(items,""))+sec("Saved for later","",backlogHTML(items,""))}
+ return `<div class="hero home${f?` dh${hasBd(f)?" bd":""}`:""}">${f?backdrop(f):""}<div><p class="hi">${esc(d)}</p><h1>${greet()}${me?", "+nm:""}.</h1><p class="meta">${items.length?`Your collection holds ${vm.length} ${vm.length===1?"title":"titles"}${nc?` and ${nc} favourite ${nc===1?"character":"characters"}`:""}${f?`. Your #1 ${TYPES[f.type].one} is <a href="#t-${esc(f.id)}">${esc(f.title)}</a>.`:`${cats.length?", across "+esc(listJoin(cats)):""}.`}`:"Nothing here yet. Start with the stories that shaped you."}</p><div class="acts"><button class="pri" data-add="1">Add title</button>${me?"":`<button id="nameBtn">Add your name</button>`}</div></div>${statsHTML()}</div>`
+ +sec("Your number ones",`<a href="#hall-of-fame">Full Hall of Fame</a>`,n1.length?`<div class="n1w${n1.length>7?" n8":""}"><div class="row">${n1.map(it=>card(it,{meta:"#1 "+TYPES[it.type].one,hot:true,noBadge:true})).join("")}</div></div>`:empty("Rank your favourites in the Hall of Fame and your number one in each category appears here.",`<a class="btn pri" href="#hall-of-fame">Open the Hall of Fame</a>`))
+ +sec("On the go","",goHTML())
+ +sec("Backlog",`<a href="#backlog">See all</a>`,backlogHTML())}
+function viewHall(){return `<div class="ph"><h1>Hall of Fame</h1><p>Your all-time top 5 in each category. Drag a cover to reorder (on touch, press and hold first), or use its arrows. Open a category to rank more than five.</p></div>`+`<div class="sec lead">${hofHTML()}</div>`}
+function viewBacklog(){return `<div class="ph"><h1>Backlog</h1><p>What you're in the middle of, and what you've saved for later.</p></div>`+sec("On the go","",goHTML())+sec("Saved for later","",backlogHTML())}
 function viewLibrary(){return `<div class="ph"><h1>Library</h1><p>Everything in your collection.</p></div><div class="sec lead">${listHTML(items)}</div>`}
-function viewCat(t){const list=items.filter(i=>i.type===t);
- const pool=list.filter(i=>i.fav).sort((a,b)=>a.fav-b.fav);const pl=pool.length?pool:list.slice().sort((a,b)=>(b.rating??-1)-(a.rating??-1));
- const f=pl.length?pl[((featIdx%pl.length)+pl.length)%pl.length]:null;
- const hero=f?`<div class="hero ft dh${hasBd(f)?" bd":""}" style="--c:var(--${t})">${backdrop(f)}${cover(f)}<div><span class="lab"><i class="dot"></i>${f.fav?`Your #${f.fav} ${TYPES[t].one}`:TYPES[t].p}</span><h1>${esc(f.title)}</h1><p class="meta">${isChar(f)?(f.from?"From "+esc(f.from):"Character"):esc(STATUS[f.status])+" · "+rate(f)}${f.note?" · "+esc(f.note):""}</p><div class="acts"><a class="btn" href="#t-${esc(f.id)}">Open</a>${pl.length>1?`<button id="nextFeat">Next favourite</button>`:""}</div></div>${statsHTML(list,t)}</div>`
-  :`<div class="hero" style="--c:var(--${t})"><div><span class="lab"><i class="dot"></i>${TYPES[t].p}</span><h1>No ${plur(t)} yet</h1><p class="meta">Add the ${plur(t)} that mean the most to you, and rank your top 5.</p><div class="acts"><button class="pri" data-add="${t}">Add ${t==="char"?"a character":"a "+TYPES[t].one}</button></div></div>${statsHTML(list,t)}</div>`;
- return hero+sec("Hall of Fame","Drag to reorder",hofHTML([t],false))+(t==="char"?"":sec("On the go","",goHTML(list,t))+sec("Backlog","",backlogHTML(list,t)))+sec(`All ${plur(t)}`,"",listHTML(list))}
+// A category page: a tier list, a ranking from 1 to the end, or everything, with one switch between them (kept on this device).
+const CATS=[["tier","Tier list"],["rank","Ranking"],["all","All"]];
+const byRank=(a,b)=>(a.fav||(a.ord?a.ord+5:1e13))-(b.fav||(b.ord?b.ord+5:1e13))||a.title.localeCompare(b.title);
+// Titles still to be placed. The backlog is left out: you can't judge what you haven't seen, played or read yet.
+const unplaced=t=>items.filter(i=>i.type===t&&!i.tier&&i.status!=="planned").sort(byRank);
+function viewCat(t){const T=TYPES[t],list=items.filter(i=>i.type===t);
+ const head=(sub,tools)=>`<div class="mh" style="--c:var(--${t})"><h1><i class="dot"></i>${T.p}</h1><p>${sub}</p>${tools?`<div class="r">${tools}</div>`:""}</div>`;
+ if(!list.length)return head("Nothing here yet.","")+empty(`No ${plur(t)} yet. Add the ones that mean the most to you, then put them in tiers or rank them.`,`<button data-add="${t}">Add ${an(T.one)}</button>`);
+ return head(catLine(list,t),`<div class="seg" role="group" aria-label="Show as">${CATS.map(([v,n])=>`<button data-cat="${v}" aria-pressed="${filt.cat===v}">${n}</button>`).join("")}</div><button data-add="${t}">Add ${T.one.split(" ").pop()}</button>`)
+  +(filt.cat==="all"?listHTML(list,t):filt.cat==="rank"?rankHTML(t,list):tierHTML(t,list))}
+function catLine(list,t){const n=list.length;if(t==="char"){const w=new Set(list.map(i=>i.from.toLowerCase()).filter(Boolean)).size;return plurN(n,"character","characters")+(w?` from ${plurN(w,"world","worlds")}`:"")}
+ const c=s=>list.filter(i=>i.status===s).length,rated=list.filter(i=>i.rating!=null),go=c("active"),bl=c("planned");
+ return [plurN(n,TYPES[t].one,plur(t)),`${c("done")} finished`,go?`<button class="ln" data-fs="active">${go} on the go</button>`:"",bl?`<button class="ln" data-fs="planned">${bl} in your backlog</button>`:"",rated.length?`average ${avgOf(rated)} from ${rated.length} rated`:""].filter(Boolean).join(" · ")}
+const later=(list,out)=>{const n=list.filter(out).length;return n?`<p class="note">${plurN(n,"title","titles")} in your backlog ${n===1?"isn't":"aren't"} shown here yet.</p>`:""};
+function tierHTML(t,list){const left=unplaced(t),any=list.some(i=>i.tier);
+ return `<div class="arr" data-type="${t}"><div class="tiers">${TIERS.map((k,i)=>`<section class="tr t${k}" data-tier="${k}"><h2>${k}<span class="sr"> tier</span></h2><div class="tw">${tierList(items,t,k).map(it=>tile(it,{mv:[["u",`data-tv="${esc(it.id)}:${TIERS[i-1]||""}"`,!i,i?`Move ${it.title} up to ${TIERS[i-1]} tier`:`${it.title} is already in the top tier`],["d",`data-tv="${esc(it.id)}:${TIERS[i+1]||""}"`,i===4,i<4?`Move ${it.title} down to ${TIERS[i+1]} tier`:`${it.title} is already in the last tier`]]})).join("")||(any||i?"":`<p>Your very best go here</p>`)}</div></section>`).join("")}</div>
+ <div class="hd sh"><h2>Not placed yet</h2><p>${left.length?`${plurN(left.length,TYPES[t].one,plur(t))} · drag one into a tier`:""}</p>${left.length?`<button data-sort="${t}">Place one by one</button>`:""}</div>
+ <div class="tray" data-tier="">${left.map(it=>tile(it)).join("")||`<p>Everything is placed. Drag a cover here to take it out of the tiers.</p>`}</div>${later(list,i=>!i.tier&&i.status==="planned")}</div>`}
+function rankHTML(t,list){const s=ranking(items,t),ids=new Set(s.filter(Boolean).map(i=>i.id)),rest=list.filter(i=>!ids.has(i.id)),left=rest.filter(i=>i.status!=="planned").sort(byRank),next=nextRank(items,t);
+ while(s.length<5)s.push(null);const last=s.length;
+ return `<div class="arr" data-type="${t}"><div class="pw" data-rank="1">${s.map((it,i)=>it?tile(it,{n:i+1,t:true,mv:[["l",`data-mv="${esc(it.id)}:-1"`,!i,i?`Move ${it.title} up to number ${i}`:`${it.title} is already number 1`],["r",`data-mv="${esc(it.id)}:1"`,i+1===last,i+1<last?`Move ${it.title} down to number ${i+2}`:`${it.title} is already last`]]})
+   :`<div class="pc gap" data-n="${i+1}" style="--c:var(--${t})"><button class="hit" data-pick="${t}:${i+1}" aria-label="Choose your number ${i+1} ${TYPES[t].one}"><span class="n" aria-hidden="true">${i+1}</span><span class="cv none">Add</span><b>&nbsp;</b></button></div>`).join("")}</div>
+ <div class="hd sh"><h2>Not ranked yet</h2><p>${left.length?`${plurN(left.length,TYPES[t].one,plur(t))} · drag one into the ranking, or press + to add it as #${next}`:""}</p></div>
+ <div class="tray wide" data-rank="">${left.map(it=>tile(it,{t:true,mv:[["a",`data-rk="${esc(it.id)}"`,false,`Add ${it.title} to the ranking as number ${next}`]]})).join("")||`<p>Everything is ranked. Drag a cover here to take it out of the ranking.</p>`}</div>${later(rest,i=>i.status==="planned")}</div>`}
 function viewProfile(){const vm=items.filter(media),nc=items.filter(isChar).length,cloud=mode==="db"&&!!user,isPub=prof.visibility==="public"&&prof.handle;
  return `<div class="ph"><h1>Profile</h1><p>Your details and your data.</p></div><div class="pgrid">
  <div class="panel"><h2>Name</h2><div class="big">${me?esc(me):"Not set"}</div><p>Used in your greeting on the home page${cloud?" and on your public profile":""}.</p><button id="nameBtn">${me?"Change name":"Add your name"}</button></div>
@@ -159,14 +185,17 @@ function field(it,key,label,ph,btn,add){const v=it[key]||"",has=!!v.trim(),ed=!!
  const body=ed?`<textarea class="ta" id="d-${key}" data-keep data-count rows="${key==="review"?7:4}" maxlength="${MAX[key]}" placeholder="${esc(ph)}" aria-label="${esc(label)}" aria-describedby="c-d-${key}">${esc(v)}</textarea><div class="bar2"><button class="pri" data-save="${key}">${btn}</button><button data-canf="${key}">Cancel</button><span class="cnt" id="c-d-${key}">${cnt(v.length,MAX[key])}</span></div>`
   :has?`<p class="prose">${esc(v)}</p>`:`<button class="addf" data-editf="${key}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${EICON.plus}</svg>${add}</button>`;
  return `<section class="dsec"><div class="hd"><h2>${label}</h2>${has&&!ed?`<button class="lk" data-editf="${key}">Edit</button>`:""}</div>${body}</section>`}
+// The ranks a title can take: every one in use, and the next free one for a title that isn't ranked yet.
+function rankOpts(t,id){const s=ranking(items,t),n=Math.max(5,s.length+(s.some(x=>x&&x.id===id)?0:1));return [[0,"Not ranked"],...Array.from({length:n},(_,i)=>[i+1,"#"+(i+1)])]}
+const TIER_OPTS=[["","No tier"],...TIERS.map(k=>[k,k+" tier"])];
 function viewDetail(it){const c=isChar(it),T=TYPES[it.type],id=esc(it.id);
  const src=c&&it.from?items.find(i=>media(i)&&i.title.toLowerCase()===it.from.toLowerCase()):null;
  const chars=c?[]:items.filter(i=>isChar(i)&&i.from.toLowerCase()===it.title.toLowerCase());
  const sel=(id2,opts,cur)=>`<select id="${id2}">${opts.map(([v,n])=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${n}</option>`).join("")}</select>`;
- const ranks=[[0,"Not ranked"],[1,"#1"],[2,"#2"],[3,"#3"],[4,"#4"],[5,"#5"]];
+ const rk=rankOf(items,it);
  const meta=c?(src?`From <a href="#t-${esc(src.id)}">${esc(it.from)}</a>`:it.from?"From "+esc(it.from):"Character"):`${esc(STATUS[it.status])}${it.rating!=null?` · <span class="rt">${STAR}${esc(it.rating)}</span>`:" · Not rated"}${it.finished?" · finished "+esc(new Date(it.finished+"T12:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})):""}`;
  return `<div class="dh${hasBd(it)?" bd":""}" style="--c:var(--${it.type})">${backdrop(it)}<a class="back" href="#${T.slug}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>${T.p}</a>
- <div class="dgrid">${cover(it)}<div><span class="lab"><i class="dot"></i>${T.n}${it.fav?` · #${it.fav} in your ${T.p} Hall of Fame`:""}</span><h1>${esc(it.title)}</h1><p class="meta">${meta}</p><div class="acts"><button data-edit="${id}">Edit details</button>${assets?`<span class="file"><button type="button" tabindex="-1">${it.backdrop?"Change background":"Add background image"}</button><input id="dBack" type="file" accept="image/*" aria-label="Upload a wide background image"></span>`:""}${it.backdrop?`<button class="lk" data-rmback="1">Remove background</button>`:""}</div></div></div></div>
+ <div class="dgrid">${cover(it)}<div><span class="lab"><i class="dot"></i>${T.n}${it.fav?` · #${it.fav} in your ${T.p} Hall of Fame`:rk?` · #${rk} in your ${plur(it.type)} ranking`:""}</span><h1>${esc(it.title)}</h1><p class="meta">${meta}</p><div class="acts"><button data-edit="${id}">Edit details</button>${assets?`<span class="file"><button type="button" tabindex="-1">${it.backdrop?"Change background":"Add background image"}</button><input id="dBack" type="file" accept="image/*" aria-label="Upload a wide background image"></span>`:""}${it.backdrop?`<button class="lk" data-rmback="1">Remove background</button>`:""}</div></div></div></div>
  <div class="dbody"><div>
  ${field(it,"desc",c?"About this character":"About",c?"Who are they, in your words?":"What is it about?","Save",c?"Describe this character":"Add a description")}
  ${c?"":field(it,"review","Your review","What did it mean to you? Favourite moments, how it made you feel, when you experienced it.","Save review","Write what it meant to you")}
@@ -176,7 +205,8 @@ function viewDetail(it){const c=isChar(it),T=TYPES[it.type],id=esc(it.id);
  </div><aside class="panel dside"><h2>Details</h2><dl class="dl">
  <div><dt>Category</dt><dd><span class="k" style="--c:var(--${it.type})"><i class="dot"></i> ${T.n}</span></dd></div>
  ${c?"":`<div><dt><label for="dStatus">Status</label></dt><dd>${sel("dStatus",Object.keys(STATUS).map(s=>[s,STATUS[s]]),it.status)}</dd></div><div><dt><label for="dRating">Your rating</label></dt><dd><input id="dRating" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="Not rated" value="${it.rating??""}"></dd></div>`}
- <div><dt><label for="dFav">Hall of Fame</label></dt><dd>${sel("dFav",ranks,it.fav)}</dd></div>
+ <div><dt><label for="dFav">Rank</label></dt><dd>${sel("dFav",rankOpts(it.type,it.id),rk)}</dd></div>
+ <div><dt><label for="dTier">Tier</label></dt><dd>${sel("dTier",TIER_OPTS,it.tier)}</dd></div>
  ${it.note?`<div><dt>Note</dt><dd>${esc(it.note)}</dd></div>`:""}
  </dl>${c&&src?`<h2 class="subh">From</h2><div class="minis"><a class="rel" href="#t-${esc(src.id)}">${cover(src)}<span>${esc(src.title)}<small>${TYPES[src.type].n}</small></span></a></div>`:""}
  ${chars.length?`<h2 class="subh">Characters</h2><div class="minis">${chars.map(ch=>`<a class="rel" href="#t-${esc(ch.id)}">${cover(ch)}<span>${esc(ch.title)}${ch.fav?`<small>#${ch.fav} character</small>`:""}</span></a>`).join("")}</div>`:""}
@@ -201,7 +231,7 @@ function renderBar(){const b=$("bar"),bad=[...pending.keys()].filter(id=>failed.
   else if(stale.length&&conn==="ok")h=`<span>${plurN(stale.length,"change","changes")} from your last visit ${stale.length===1?"wasn't":"weren't"} saved to your account.</span><button data-stale="save">Save ${stale.length===1?"it":"them"} now</button><button data-stale="discard">Discard</button>`}
  if(b.innerHTML!==h){b.innerHTML=h;b.hidden=!h}
  $("sfoot").textContent=mode!=="db"?"Saved in this browser":conn==="loading"||conn==="slow"?"Loading your collection…":conn==="error"?"Not connected to your account":bad?"Some changes aren't saved":demo()?"Demo: saved in this browser":"Saved to your account"}
-function viewWait(){if(conn==="loading")return `<div aria-busy="true"><h1 class="sr">Loading your collection</h1><p class="hi">Loading your collection…</p><div class="skrow" aria-hidden="true">${'<div class="cv"></div>'.repeat(6)}</div></div>`;
+function viewWait(){if(conn==="loading")return `<div aria-busy="true"><h1 class="sr">Loading your collection</h1><p class="hi">Loading your collection…</p><div class="skrow" aria-hidden="true">${'<div class="cv"></div>'.repeat(8)}</div></div>`;
  return `<div class="ph"><h1>${conn==="slow"?"Still loading your collection":"Can't reach your collection"}</h1><p>${conn==="slow"?"This is taking longer than usual.":"Nothing has been lost: your collection is still saved in your account. Check your connection and try again."}</p></div><div class="acts"><button class="pri" data-retry="1">Try again</button></div>`}
 function listen(){if(!db)return;try{unsub&&unsub()}catch(e){}unsub=null;conn="loading";clearTimeout(loadT);render();
  loadT=setTimeout(()=>{if(conn==="loading"){conn="slow";render()}},15000);
@@ -237,10 +267,12 @@ function publicHTML(h){if(pub.handle!==h){pub={handle:h,state:"loading",data:nul
  const rows=TK.map(t=>[t,[1,2,3,4,5].map(n=>list.find(i=>i.type===t&&i.fav===n)).filter(Boolean)]).filter(x=>x[1].length);
  const all=list.slice().sort((a,b)=>TK.indexOf(a.type)-TK.indexOf(b.type)||a.title.localeCompare(b.title)),shown=all.slice(0,filt.limit);
  return top+`<div class="ph"><h1>${esc(d.name||"@"+d.handle)}</h1><p>${plurN(vm.length,"title","titles")}${nc?" and "+plurN(nc,"favourite character","favourite characters"):""} in this collection.</p></div>`
-  +(rows.length?sec("Hall of Fame","",`<div class="hof">${rows.map(([t,r])=>`<div class="hrow" style="--c:var(--${t})"><h3><i class="dot"></i>${TYPES[t].p}</h3><div class="five">${r.map(it=>card(it,{rank:it.fav,noBadge:true,ro:true})).join("")}</div></div>`).join("")}</div>`):"")
-  +sec("Collection","",all.length?`<div class="grid" id="lst">${shown.map(it=>card(it,{ro:true})).join("")}</div>`+(all.length>shown.length?`<div class="more"><p class="note">Showing ${shown.length} of ${all.length}</p><button data-more="1">Show ${Math.min(all.length-shown.length,PAGE)} more</button></div>`:""):empty("Nothing in this collection yet."))}
+  +(rows.length?sec("Hall of Fame","",`<div class="hof">${rows.map(([t,r])=>`<div class="hrow" style="--c:var(--${t})"><h3><i class="dot"></i>${TYPES[t].p}</h3><div class="five">${r.map(it=>card(it,{rank:it.fav,noBadge:true,sm:"cat",ro:true})).join("")}</div></div>`).join("")}</div>`):"")
+  +sec("Collection","",all.length?`<div class="grid" id="lst">${shown.map(it=>card(it,{ro:true,sm:"lib"})).join("")}</div>`+(all.length>shown.length?`<div class="more"><p class="note">Showing ${shown.length} of ${all.length}</p><button data-more="1">Show ${Math.min(all.length-shown.length,PAGE)} more</button></div>`:""):empty("Nothing in this collection yet."))}
 
-function render(){const r=route(),t=catOf(r),it=itemOf(r);renderSide(r);if(r!==lastRoute)editing={};
+// While a cover is being dragged the page is left alone, and drawn again when it is dropped.
+function render(){if(drag){if(route()===lastRoute){drag.late=true;return}drag.late=false;dragEnd(false)}
+ const r=route(),t=catOf(r),it=itemOf(r);renderSide(r);if(r!==lastRoute)editing={};
  const ae=document.activeElement,fid=ae&&ae.id,v=$("view"),keep={};
  // a focused control without an id (an Edit button, a card link) is found again after the redraw by its data attribute or link
  let fsel="";if(ae&&!fid&&v.contains(ae)&&ae!==v){const dk=Object.keys(ae.dataset||{})[0];
@@ -272,8 +304,10 @@ function cvNote(b){const c=$("fType").value==="char";$("fCvNote").textContent=!a
 function refocus(){const o=opener;opener=null;let el=o&&o.isConnected?o:null;
  if(!el&&o&&o.dataset&&o.dataset.edit)el=$("view").querySelector(`[data-edit="${CSS.escape(o.dataset.edit)}"]`);
  if(!el&&o&&o.id)el=$(o.id);if(el)el.focus();else $("view").focus({preventScroll:true})}
+let dlgWas={t:"",n:0};
+function dlgRanks(){const t=$("fType").value,cur=t===dlgWas.t?dlgWas.n:0;$("fFav").innerHTML=rankOpts(t,editId).map(([v,n])=>`<option value="${v}"${v===cur?" selected":""}>${n}</option>`).join("")}
 function openDlg(id,preset){opener=document.activeElement;editId=id;pend=null;pendUrl="";dropCover=false;$("fFile").value="";const it=items.find(x=>x.id===id)||{type:catOf(route())||"tv",status:"active",...preset};
- $("fTitle").value=it.title||"";$("fType").value=it.type;$("fStatus").value=it.status;$("fRating").value=it.rating??"";$("fFav").value=String(it.fav||0);$("fDone").value=it.finished||"";$("fNote").value=it.note||"";$("fFrom").value=it.from||"";$("fDel").style.display=id?"":"none";
+ $("fTitle").value=it.title||"";$("fType").value=it.type;$("fStatus").value=it.status;$("fRating").value=it.rating??"";dlgWas={t:it.type,n:rankOf(items,it)};dlgRanks();$("fTier").value=it.tier||"";$("fDone").value=it.finished||"";$("fNote").value=it.note||"";$("fFrom").value=it.from||"";$("fDel").style.display=id?"":"none";
  $("titleList").innerHTML=[...new Set(items.filter(media).map(i=>i.title))].sort().map(t=>`<option value="${esc(t)}"></option>`).join("");
  $("fFileWrap").style.display=assets?"":"none";
  dlgMode();dlgCover();try{$("dlg").showModal()}catch(e){$("dlg").setAttribute("open","")}$("fTitle").focus()}
@@ -292,37 +326,53 @@ function shrinkTo(file,max,dim){return new Promise((ok,no)=>{const img=new Image
 const shrink=f=>shrinkTo(f,900,"h");
 const ART={cw:600,ch:900,bw:1280};
 const smallCover=b=>b.srcW<ART.cw/2||b.srcH<ART.ch/2;
+// Dragging covers: within a Hall of Fame row (.five), between tiers ([data-tier]) and in a ranking ([data-rank]). An empty value is the tray of titles not placed yet.
 let drag=null,eatClick=false,settle={id:"",at:0};
+function unmark(d){if(d.mark)d.mark.classList.remove("over","ib","ia");if(d.zone)d.zone.classList.remove("over")}
 function dragEnd(drop,how){const d=drag;drag=null;if(!d)return;clearTimeout(d.timer);cancelAnimationFrame(d.raf);
- if(d.ghost)d.ghost.remove();document.body.classList.remove("dragging");d.card.classList.remove("drg");if(d.target)d.target.classList.remove("over");
- if(d.on){if(how==="up"){eatClick=true;setTimeout(()=>{eatClick=false},0)}else if(how==="esc"){eatClick=true;document.addEventListener("pointerup",()=>setTimeout(()=>{eatClick=false},0),{once:true,capture:true})}if(drop&&d.target&&d.target!==d.card&&d.target.isConnected){const n=[...d.target.parentNode.children].indexOf(d.target)+1;moveRank(d.t,d.id,n)}}}
-function dragTarget(){const d=drag,el=document.elementFromPoint(d.x,d.y),m=el&&el.closest(".five>.mc"),tg=m&&m.parentNode===d.row?m:null;
- if(tg!==d.target){if(d.target)d.target.classList.remove("over");d.target=tg;if(tg&&tg!==d.card)tg.classList.add("over")}}
-function dragStart(){const d=drag,cv=d.card.querySelector(".cv"),r=cv.getBoundingClientRect();d.on=true;d.ox=d.x0-r.left;d.oy=d.y0-r.top;
+ if(d.ghost)d.ghost.remove();document.body.classList.remove("dragging");d.card.classList.remove("drg");unmark(d);
+ if(d.on){if(how==="up"){eatClick=true;setTimeout(()=>{eatClick=false},0)}else if(how==="esc"){eatClick=true;document.addEventListener("pointerup",()=>setTimeout(()=>{eatClick=false},0),{once:true,capture:true})}if(drop)dropOn(d)}
+ if(d.late)setTimeout(render,0)} // after the click that may follow, so a link pressed during an update still opens
+function dropOn(d){const {id,kind,zone:z,mark:m,after}=d;if(!z||m===d.card)return;
+ if(kind==="five"){if(m)moveRank(id,[...z.children].indexOf(m)+1);return}
+ if(!z.dataset[kind]){kind==="tier"?moveTier(id,""):moveRank(id,0);return}
+ if(kind==="tier"){const ids=[...z.querySelectorAll(".pc")].map(x=>x.dataset.id).filter(x=>x!==id);moveTier(id,z.dataset.tier,m?ids[ids.indexOf(m.dataset.id)+(after?1:0)]:"");return}
+ const it=items.find(i=>i.id===id);if(!it||!m)return;const n=+m.dataset.n;if(m.classList.contains("gap")){moveRank(id,n);return}
+ const from=rankOf(items,it),to=n+(after?1:0);moveRank(id,from&&from<to?to-1:to)}
+// the cover in a tier or ranking nearest to the pointer, row first
+function nearest(z,x,y){let best=null,score=1e12;for(const c of z.querySelectorAll(".pc")){const r=c.getBoundingClientRect(),s=Math.max(r.top-y,0,y-r.bottom)*1000+Math.max(r.left-x,0,x-r.right);if(s<score){score=s;best=c}}return best}
+function dragTarget(){const d=drag,el=document.elementFromPoint(d.x,d.y);let z=null,m=null,after=false;
+ if(d.kind==="five"){m=el&&el.closest(".five>.mc");if(m&&m.parentNode!==d.root)m=null;z=m&&d.root}
+ else{z=el&&el.closest(`[data-${d.kind}]`);if(z&&!d.root.contains(z))z=null;
+  if(z&&z.dataset[d.kind]){m=nearest(z,d.x,d.y);if(m&&!m.classList.contains("gap")){const r=m.getBoundingClientRect();after=d.x>(r.left+r.right)/2}}}
+ if(z===d.zone&&m===d.mark&&after===d.after)return;
+ unmark(d);d.zone=z;d.mark=m;d.after=after;if(z&&d.kind!=="five")z.classList.add("over");
+ if(m&&m!==d.card)m.classList.add(d.kind==="five"||m.classList.contains("gap")?"over":after?"ia":"ib")}
+function dragStart(){const d=drag;if(!d.card.isConnected){dragEnd(false);return}const cv=d.card.querySelector(".cv"),r=cv.getBoundingClientRect();d.on=true;d.ox=d.x0-r.left;d.oy=d.y0-r.top;
  const g=cv.cloneNode(true);g.classList.add("ghost");g.style.width=r.width+"px";g.style.height=r.height+"px";g.style.setProperty("--c",getComputedStyle(d.card).getPropertyValue("--c"));
  document.body.appendChild(g);d.ghost=g;d.card.classList.add("drg");document.body.classList.add("dragging");if(d.touch&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
  dragMove();d.raf=requestAnimationFrame(dragScroll)}
 function dragMove(){const d=drag;d.ghost.style.transform=`translate(${d.x-d.ox}px,${d.y-d.oy}px) rotate(-2deg)`;dragTarget()}
-function dragScroll(){const d=drag;if(!d||!d.on)return;if(!d.row.isConnected){dragEnd(false);return}const r=d.row.getBoundingClientRect();let dx=0,dy=0;
- if(d.row.scrollWidth>d.row.clientWidth){if(d.x<r.left+44)dx=-10;else if(d.x>r.right-44)dx=10}if(d.y<90)dy=-12;else if(d.y>innerHeight-70)dy=12;
- if(dx)d.row.scrollLeft+=dx;if(dy)window.scrollBy(0,dy);if(dx||dy)dragTarget();d.raf=requestAnimationFrame(dragScroll)}
-document.addEventListener("pointerdown",e=>{if(drag||(e.pointerType==="mouse"&&e.button!==0))return;const card=e.target.closest(".five>.mc[data-id]");if(!card||e.target.closest(".mv"))return;
- const row=card.parentNode;drag={card,row,id:card.dataset.id,t:row.dataset.type,pid:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,touch:e.pointerType!=="mouse",on:false,target:null,ghost:null,raf:0,timer:0};
+function dragScroll(){const d=drag;if(!d||!d.on)return;if(!d.root.isConnected){dragEnd(false);return}
+ const dy=d.y<90?-12:d.y>innerHeight-70?12:0;if(dy){window.scrollBy(0,dy);dragTarget()}d.raf=requestAnimationFrame(dragScroll)}
+document.addEventListener("pointerdown",e=>{if(drag||(e.pointerType==="mouse"&&e.button!==0))return;const card=e.target.closest(".five>.mc[data-id],.arr .pc[data-id]");if(!card||e.target.closest(".mv"))return;
+ const kind=card.closest(".five")?"five":card.closest("[data-tier]")?"tier":"rank";drag={card,kind,root:card.closest(".five,.arr"),id:card.dataset.id,pid:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,touch:e.pointerType!=="mouse",on:false,late:false,zone:null,mark:null,after:false,ghost:null,raf:0,timer:0};
  if(drag.touch)drag.timer=setTimeout(()=>{if(drag&&!drag.on)dragStart()},380)});
-document.addEventListener("pointermove",e=>{const d=drag;if(!d||e.pointerId!==d.pid)return;d.x=e.clientX;d.y=e.clientY;
+document.addEventListener("pointermove",e=>{const d=drag;if(!d||e.pointerId!==d.pid)return;if(!d.touch&&!(e.buttons&1)){dragEnd(false);return}d.x=e.clientX;d.y=e.clientY; // the button was let go outside the window
  if(!d.on){if(Math.hypot(d.x-d.x0,d.y-d.y0)>8){if(d.touch)dragEnd(false);else dragStart()}return}dragMove()});
 document.addEventListener("pointerup",e=>{if(drag&&e.pointerId===drag.pid)dragEnd(true,"up")});
 document.addEventListener("pointercancel",e=>{if(drag&&e.pointerId===drag.pid)dragEnd(false)});
 document.addEventListener("touchmove",e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
 document.addEventListener("contextmenu",e=>{if(drag)e.preventDefault()});
-document.addEventListener("dragstart",e=>{if(e.target.closest&&e.target.closest(".five"))e.preventDefault()});
+document.addEventListener("dragstart",e=>{if(e.target.closest&&e.target.closest(".five,.arr"))e.preventDefault()});
 document.addEventListener("click",e=>{if(eatClick){e.preventDefault();e.stopPropagation();eatClick=false}},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drag&&drag.on){e.stopPropagation();dragEnd(false,"esc")}},true);
 function setSide(open){$("app").classList.toggle("open",open);$("menuBtn").setAttribute("aria-expanded",open);if(open){const a=$("snav").querySelector("a");a&&a.focus()}}
 
 $("fType").innerHTML=TK.map(t=>`<option value="${t}">${TYPES[t].n}</option>`).join("");
 $("fStatus").innerHTML=Object.keys(STATUS).map(s=>`<option value="${s}">${STATUS[s]}</option>`).join("");
-$("fType").addEventListener("change",()=>{dlgMode();dlgCover()});
+$("fTier").innerHTML=TIER_OPTS.map(([v,n])=>`<option value="${v}">${n}</option>`).join("");
+$("fType").addEventListener("change",()=>{dlgRanks();dlgMode();dlgCover()});
 $("fTitle").addEventListener("input",dlgCover);
 $("fFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{pend=await shrink(f);if(pendUrl)URL.revokeObjectURL(pendUrl);pendUrl=URL.createObjectURL(pend);dropCover=false;dlgCover();cvNote(pend)}catch(err){$("fCvNote").textContent=err.message}});
 $("fCvDel").addEventListener("click",()=>{pend=null;if(pendUrl)URL.revokeObjectURL(pendUrl);pendUrl="";dropCover=true;$("fFile").value="";dlgCover();cvNote()});
@@ -331,16 +381,21 @@ $("frm").addEventListener("submit",async e=>{e.preventDefault();if(!$("fTitle").
  if(pend&&assets){sv.disabled=true;sv.textContent="Uploading…";let fail=null;try{const a=await assets.upload(pend);cv=a.id;urls.set(a.id,URL.createObjectURL(pend));asked.add(a.id);pend=null}catch(err){fail=err}sv.disabled=false;sv.textContent="Save";
   if(fail){$("fCvNote").textContent="Cover upload failed ("+(fail.message||fail)+"). Press Save to try again, or choose Use generated cover.";return}}
  const latest=items.find(x=>x.id===editId);
- const type=$("fType").value,fav=+$("fFav").value;
- const ch=type==="char";const it={...(latest||old),id:editId||undefined,title:$("fTitle").value.trim(),type,status:ch?"done":st,rating:ch?null:$("fRating").value,fav,cover:cv,finished:ch?"":fin,from:ch?$("fFrom").value.trim():"",note:$("fNote").value,updated:today()};
- const clash=fav?items.find(x=>x.type===type&&x.fav===fav&&x.id!==editId):null;
- const swap=clash?{...clash,fav:old.type===type?(old.fav||0):0}:null;
- closeDlg();swap?put(it,swap):put(it);refocus()});
+ const type=$("fType").value,ch=type==="char",id=editId||newId(),same=!!latest&&latest.type===type;
+ // ranks and tiers are per category: a title that changes category leaves its old ranking, and the rest close up
+ const changed=new Map(),apply=a=>{for(const x of a)changed.set(x.id,x);list=list.map(x=>changed.get(x.id)||x)};let list=items;
+ if(latest&&!same)apply(rankAt(list,latest,0));
+ const it={...(latest||old),id,title:$("fTitle").value.trim(),type,status:ch?"done":st,rating:ch?null:$("fRating").value,cover:cv,finished:ch?"":fin,from:ch?$("fFrom").value.trim():"",note:$("fNote").value,updated:today(),...(same?{}:{fav:0,ord:0,tier:"",tpos:0})};
+ list=list.filter(x=>x.id!==id).concat(it);changed.set(id,it);
+ if(+$("fFav").value!==rankOf(list,it))apply(rankAt(list,it,+$("fFav").value));
+ if($("fTier").value!==(it.tier||""))apply(tierAt(list,changed.get(id),$("fTier").value));
+ closeDlg();put(...changed.values());refocus()});
 $("fCancel").addEventListener("click",closeDlg);
 $("nCancel").addEventListener("click",()=>$("nameDlg").close());
 $("nameFrm").addEventListener("submit",async e=>{e.preventDefault();me=$("nName").value.trim().slice(0,40);prof.name=me;$("nameDlg").close();render();
  if(be&&user){try{await be.profile.save({name:me})}catch(err){toast("Couldn't save your name. "+err.message)}}else try{localStorage.setItem("afterword.app.name",me)}catch(err){}});
-$("fDel").addEventListener("click",()=>{const ex=items.find(x=>x.id===editId),onPage=ex&&route()==="t-"+ex.id;opener=null;closeDlg();if(!ex)return;remove(ex.id);if(onPage)location.hash=TYPES[ex.type].slug;toast(`Deleted ${ex.title}`,()=>put(ex));$("view").focus({preventScroll:true})});
+$("fDel").addEventListener("click",()=>{const ex=items.find(x=>x.id===editId),onPage=ex&&route()==="t-"+ex.id;opener=null;closeDlg();if(!ex)return;
+ const near=rankAt(items,ex,0).filter(x=>x.id!==ex.id),was=places(near);remove(ex.id);if(near.length)put(...near);if(onPage)location.hash=TYPES[ex.type].slug;toast(`Deleted ${ex.title}`,()=>put(ex,...putBack(was)));$("view").focus({preventScroll:true})});
 $("addBtn").addEventListener("click",()=>openDlg(null));
 $("skip").addEventListener("click",e=>{e.preventDefault();$("view").focus()});
 $("undoBtn").addEventListener("click",()=>{const u=undo;hideToast();if(u)u()});
@@ -349,15 +404,32 @@ $("menuBtn").addEventListener("click",()=>setSide(true));
 $("scrim").addEventListener("click",()=>{setSide(false);$("menuBtn").focus()});
 $("collapse").addEventListener("click",()=>{const m=$("app").classList.toggle("mini");$("collapse").setAttribute("aria-expanded",!m);$("collapse").setAttribute("aria-label",m?"Expand sidebar":"Collapse sidebar");try{localStorage.setItem(LSM,m?"1":"0")}catch(e){}});
 $("snav").addEventListener("click",e=>{if(e.target.closest("a"))setSide(false)});
+// Placing titles one at a time: the same as dragging them, for a keyboard, a phone or a long list.
+let plc=null;
+$("plK").innerHTML=TIERS.map(k=>`<button type="button" class="t${k}" data-put="${k}" aria-label="${k} tier">${k}</button>`).join("");
+function placeNext(id){const q=unplaced(plc.t),it=q.find(i=>i.id===id)||q.find(i=>!plc.skip.has(i.id)),n=q.filter(i=>!plc.skip.has(i.id)).length;
+ if(!it){placeDone();toast(q.length?`That's all of them. ${plurN(q.length,"title is","titles are")} still not placed.`:"Everything is placed.");return false}
+ plc.id=it.id;$("plCv").innerHTML=pic(it);$("plT").textContent=it.title;$("plN").textContent=`${n} left to place`;$("plBack").disabled=!plc.done.length;return true}
+function placeDone(){try{$("placeDlg").close()}catch(e){$("placeDlg").removeAttribute("open")}}
+$("placeDlg").addEventListener("close",()=>{const el=$("view").querySelector("[data-sort]");if(el)el.focus();else $("view").focus({preventScroll:true})});
+// Keeps focus on the moved title: the same arrow, or the other one when it has reached the end.
+function focusMove(id,ks){const [a,z]=[...ks].map(k=>$(`mv-${id}-${k}`));if(a&&!a.disabled)a.focus();else if(z)z.focus()}
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
- if(b.dataset.mv){const k=b.dataset.mv.lastIndexOf(":"),id=b.dataset.mv.slice(0,k),d=+b.dataset.mv.slice(k+1),it=items.find(i=>i.id===id);if(!it||!it.fav)return;
-  moveRank(it.type,id,it.fav+d);const a=$("mv-"+id+(d<0?"-l":"-r")),z=$("mv-"+id+(d<0?"-r":"-l"));if(a&&!a.disabled)a.focus();else if(z)z.focus();return}
+ if(b.dataset.mv){const k=b.dataset.mv.lastIndexOf(":"),id=b.dataset.mv.slice(0,k),d=+b.dataset.mv.slice(k+1),it=items.find(i=>i.id===id),n=it?rankOf(items,it):0;if(!n)return;moveRank(id,n+d);focusMove(id,d<0?"lr":"rl");return}
+ if(b.dataset.tv){const k=b.dataset.tv.lastIndexOf(":");moveTier(b.dataset.tv.slice(0,k),b.dataset.tv.slice(k+1));focusMove(b.dataset.tv.slice(0,k),b.id.endsWith("-u")?"ud":"du");return}
+ // after adding one title to the ranking, focus goes to the next one waiting
+ if(b.dataset.rk){const it=items.find(i=>i.id===b.dataset.rk),all=()=>[...$("view").querySelectorAll("[data-rk]")],i=all().indexOf(b);if(it)moveRank(it.id,nextRank(items,it.type));const l=all();(l[Math.min(i,l.length-1)]||$("view")).focus();return}
+ if(b.dataset.cat){setCat(b.dataset.cat);try{localStorage.setItem(LSC,filt.cat)}catch(err){}filt.limit=PAGE;render();return}
+ if(b.dataset.fs){filt.cat="all";filt.status=b.dataset.fs;filt.limit=PAGE;render();$("statusSel").focus();return}
+ if(b.dataset.sort){plc={t:b.dataset.sort,skip:new Set(),done:[]};if(placeNext(""))try{$("placeDlg").showModal()}catch(err){$("placeDlg").setAttribute("open","")}return}
+ if(b.dataset.put){plc.done.push(plc.id);moveTier(plc.id,b.dataset.put);placeNext("");return}
+ if(b.id==="plSkip"){plc.skip.add(plc.id);placeNext("");return}
+ if(b.id==="plBack"){const id=plc.done.pop();if(id){moveTier(id,"");placeNext(id)}return}
  if(b.dataset.finish)finish(b.dataset.finish);else if(b.dataset.edit)openDlg(b.dataset.edit);
  else if(b.dataset.add!==undefined){const t=TYPES[b.dataset.add]?b.dataset.add:undefined;openDlg(null,{...(t?{type:t}:{}),...(b.dataset.status?{status:b.dataset.status}:{})})}
  else if(b.dataset.pick){const[t,n]=b.dataset.pick.split(":");openDlg(null,{type:t,status:"done",fav:+n})}
  else if(b.dataset.clearq){filt.q="";filt.status="";$("q").value="";render()}
  else if(b.id==="nameBtn"){$("nName").value=me;try{$("nameDlg").showModal()}catch(err){$("nameDlg").setAttribute("open","")}$("nName").focus()}
- else if(b.id==="nextFeat"){featIdx++;try{localStorage.setItem(LSF,featIdx)}catch(err){}render()}
  else if(b.id==="copyBtn"){try{await navigator.clipboard.writeText(JSON.stringify(items,null,1));$("ioMsg").textContent="Copied."}catch(err){$("json").select();$("ioMsg").textContent="Selected. Press Ctrl+C to copy."}}
  else if(b.id==="importBtn"){let v;try{v=JSON.parse($("json").value)}catch(err){$("ioMsg").textContent="That isn't valid JSON.";return}if(!Array.isArray(v)){$("ioMsg").textContent="Paste a list of titles.";return}
   v=[...new Map(v.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map(clean).map(x=>[x.id,x])).values()];
@@ -404,14 +476,15 @@ document.addEventListener("submit",e=>{if(e.target.id!=="qForm")return;e.prevent
 document.addEventListener("change",async e=>{const id2=e.target.id,cur=itemOf(route());
  if(cur&&id2==="dStatus"){const st=e.target.value;put({...cur,status:st,finished:st==="done"&&!cur.finished?today():cur.finished,updated:today()});return}
  if(cur&&id2==="dRating"){if(e.target.validity.badInput)return;const v=e.target.value===""?null:+e.target.value;put({...cur,rating:v,updated:today()});toast(v==null?"Rating cleared":"Rated "+(Math.round(Math.min(10,Math.max(0,v))*10)/10)+"/10");return}
- if(cur&&id2==="dFav"){rankPut(cur,+e.target.value,cur.type);return}
+ if(cur&&id2==="dFav"){moveRank(cur.id,+e.target.value);return}
+ if(cur&&id2==="dTier"){moveTier(cur.id,e.target.value);return}
  if(cur&&id2==="dBack"){const fl=e.target.files[0];if(!fl||!assets)return;try{toast("Uploading background…");const bl=await shrinkTo(fl,1920,"w");const a=await assets.upload(bl);urls.set(a.id,URL.createObjectURL(bl));asked.add(a.id);const now=items.find(i=>i.id===cur.id);if(now){put({...now,backdrop:a.id});toast(bl.srcW<ART.bw?`Background added. It's only ${bl.srcW} pixels wide, so it may look soft; 1920 wide looks best.`:"Background added")}}catch(err){toast("Background upload failed: "+(err.message||err)+". Nothing was changed.")}e.target.value="";return}
  if(id2==="statusSel"){filt.status=e.target.value;filt.limit=PAGE;render()}else if(id2==="sortSel"){filt.sort=e.target.value;filt.limit=PAGE;render()}});
 $("q").addEventListener("input",e=>{filt.q=e.target.value;filt.limit=PAGE;const r=route();if(filt.q.trim()&&r!=="library")location.hash="library";else render()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("app").classList.contains("open")){setSide(false);$("menuBtn").focus()}
- if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$("dlg").open&&!$("nameDlg").open){e.preventDefault();$("q").focus()}});
+ if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.querySelector("dialog[open]")){e.preventDefault();$("q").focus()}});
 // leaving a public profile forgets it, so coming back fetches it again (it may have been made public or private meanwhile)
-window.addEventListener("hashchange",()=>{featIdx=0;filt.limit=PAGE;if(route()!=="u/"+pub.handle)pub={handle:"",state:"",data:null};render()});
+window.addEventListener("hashchange",()=>{filt.limit=PAGE;if(route()!=="u/"+pub.handle)pub={handle:"",state:"",data:null};render()});
 
 document.body.insertAdjacentHTML("beforeend",`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient></defs></svg>`);
 $("collapse").setAttribute("aria-expanded",!$("app").classList.contains("mini"));

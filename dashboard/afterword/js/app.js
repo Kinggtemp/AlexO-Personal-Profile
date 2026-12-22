@@ -58,6 +58,8 @@ async function signImages(list,owner){if(!be||be.mode!=="cloud")return;const k=i
  ids.forEach(id=>asked.add(k(id)));try{const got=await be.sign(ids,owner);let n=0;for(const [id,u] of got){urls.set(k(id),u);n++}if(n)render()}catch(e){ids.forEach(id=>asked.delete(k(id)))}}
 // generated poster covers
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+// The words on a generated poster: the part before a colon, or the part after it when another title in the category starts the same way.
+const posterTitle=it=>{const [head,...r]=it.title.split(":"),rest=r.join(":").trim(),k=head.trim().toLowerCase();return rest&&items.some(o=>o.id!==it.id&&o.type===it.type&&o.title.split(":")[0].trim().toLowerCase()===k)?rest:head.trim()||it.title};
 function art(it){let x=hash(it.title+it.type)%2147483646+1;const r=()=>(x=x*16807%2147483647)/2147483647;r();r();
  const c=`var(--${it.type})`,m=Math.floor(r()*4);let g="";
  if(it.type==="char"){g=Array.from({length:7},(_,i)=>`<circle cx="100" cy="120" r="${60+i*26}" fill="none" stroke="#000" stroke-width="6" opacity=".14"/>`).join("")+`<circle cx="100" cy="112" r="42" fill="#000" opacity=".32"/><path d="M14 300 C16 206 58 170 100 170 C142 170 184 206 186 300Z" fill="#000" opacity=".32"/>`}
@@ -65,7 +67,7 @@ function art(it){let x=hash(it.title+it.type)%2147483646+1;const r=()=>(x=x*1680
  else if(m===1){const a=-60+r()*120;g=`<g transform="rotate(${a.toFixed(0)} 100 150)">`+Array.from({length:14},(_,i)=>`<rect x="-120" y="${-140+i*42}" width="440" height="${8+r()*16}" fill="#000" opacity=".2"/>`).join("")+`</g>`}
  else if(m===2){const cx=r()*200,cy=r()*190;g=Array.from({length:9},(_,i)=>`<circle cx="${cx}" cy="${cy}" r="${24+i*24}" fill="none" stroke="#000" stroke-width="7" opacity=".18"/>`).join("")}
  else{g=[0,1,2].map(i=>{let p=`0,300 0,${150+i*40}`;for(let k=1;k<=4;k++)p+=` ${k*50-25+r()*20},${110+i*40+r()*50} ${k*50},${150+i*40+r()*30}`;return `<polygon points="${p} 200,300" fill="#000" opacity="${.16+i*.09}"/>`}).join("")}
- const words=it.title.replace(/:.*/,"").split(/\s+/),lines=[];for(const w of words){const l=lines[lines.length-1];if(l&&(l+" "+w).length<=11)lines[lines.length-1]=l+" "+w;else lines.push(w)}
+ const words=posterTitle(it).split(/\s+/),lines=[];for(const w of words){const l=lines[lines.length-1];if(l&&(l+" "+w).length<=11)lines[lines.length-1]=l+" "+w;else lines.push(w)}
  const L=lines.slice(0,4),long=Math.max(...L.map(s=>s.length)),fs=long<=6?32:long<=9?27:long<=12?22:18,lh=fs*1.05;
  const tx=L.map((s,i)=>`<text x="14" y="${(284-(L.length-1-i)*lh).toFixed(1)}">${esc(s)}</text>`).join("");
  return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="300" fill="${c}" style="filter:hue-rotate(${Math.round(r()*40-20)}deg) brightness(${(.72+r()*.22).toFixed(2)}) saturate(.9)"/>${g}<rect width="200" height="300" fill="url(#shade)"/><text x="14" y="26" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#fff" opacity=".85">${TYPES[it.type].n}</text><g font-family="Sora,sans-serif" font-weight="800" font-size="${fs}" fill="#fff" letter-spacing="-.6">${tx}</g></svg>`}

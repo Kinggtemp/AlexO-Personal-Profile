@@ -642,7 +642,8 @@ body {
 
 .card-opens { color: var(--primary); }
 
-.card-opens span { display: inline; }
+.card-opens span,
+.card-result span { display: inline; }
 
 .card-links {
   display: flex;

@@ -307,6 +307,11 @@ test("Portfolio: the main cards are Road Accident Analysis, Hevy Exercise Explor
   for (const src of ["hevy-pullup-6.svg", "afterword-journal-games.jpg", "afterword-journal-grid.jpg"]) ok((await fetch(new URL("../../AOfolio/assets/images/" + src, import.meta.url))).ok, src + " exists");
 });
 
+test("Portfolio: figures marked for the weekly refresh stay inside their sentence", async () => {
+  const w = await open("../AOfolio/", 1280, 900), marked = [...w.document.querySelectorAll("[data-hv]")];
+  ok(marked.length >= 3 && marked.every(s => w.getComputedStyle(s).display === "inline"), "each figure runs on in its line");
+});
+
 test("Portfolio card → the explorer's home page shows the card's example: Pull Up (Weighted) × 6, with the same sessions and weights", async () => {
   const w = await open("fitness/");
   const d = w.document;

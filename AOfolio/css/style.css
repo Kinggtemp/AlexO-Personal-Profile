@@ -683,6 +683,33 @@ body {
 
 .card-sm { padding: 12px; gap: 10px; }
 
+/* a card with its own button: the button is the card's one link and covers the whole card, like the others */
+.card-demo { position: relative; }
+
+.card-demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-start: 4px;
+}
+
+.card-demo-note { color: var(--on-surface-variant); }
+
+.card-demo .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-medium);
+  background-color: var(--state-layer-bg);
+  opacity: 0;
+}
+
+.card-demo:hover .btn::after {
+  background-color: var(--on-surface);
+  opacity: 0.08;
+}
+
 .contact-text {
   color: var(--on-surface-variant);
   margin-block: 8px 16px;

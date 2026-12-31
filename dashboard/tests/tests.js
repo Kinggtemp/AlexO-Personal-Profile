@@ -271,11 +271,11 @@ function expected(snap, name, reps) {
 // ---- the portfolio as a CV landing page ----
 const portfolioDoc = async () => new DOMParser().parseFromString(await (await fetch(new URL("../../AOfolio/", import.meta.url), { cache: "no-store" })).text(), "text/html");
 
-test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise Explorer and Afterword, each saying what it is, the result, my part and what opens", async () => {
+test("Portfolio: the main cards are Road Accident Analysis, Hevy Exercise Explorer, Afterword and Riftlog, each saying what it is, the result, my part and what opens", async () => {
   const doc = await portfolioDoc();
   const main = [...doc.querySelectorAll(".project-main .card")];
-  eq(main.map(c => c.querySelector(".card-title").textContent.trim()).join(" | "), "Road Accident Analysis | Hevy Exercise Explorer | Afterword", "main cards in order");
-  for (const c of main) ok(c.querySelector(".card-what") && /^Result:/.test(c.querySelector(".card-result").textContent) && /^My part:/.test(c.querySelector(".card-role").textContent) && /^Opens:/.test(c.querySelector(".card-opens").textContent.trim()) && c.querySelector("a.state-layer").getAttribute("aria-label").length > 20, "what, result, my part, opens and a named link: " + c.querySelector(".card-title").textContent);
+  eq(main.map(c => c.querySelector(".card-title").textContent.trim()).join(" | "), "Road Accident Analysis | Hevy Exercise Explorer | Afterword | Riftlog", "main cards in order");
+  for (const c of main.slice(0, 3)) ok(c.querySelector(".card-what") && /^Result:/.test(c.querySelector(".card-result").textContent) && /^My part:/.test(c.querySelector(".card-role").textContent) && /^Opens:/.test(c.querySelector(".card-opens").textContent.trim()) && c.querySelector("a.state-layer").getAttribute("aria-label").length > 20, "what, result, my part, opens and a named link: " + c.querySelector(".card-title").textContent);
   const [road, hevy, aw] = main;
   ok(/about 85% accurate but missed every severe accident/.test(road.textContent) && /64\.6% of them, with 61\.2% accuracy overall/.test(road.textContent), "Road Accident: 85% accuracy with no severe cases found, then 64.6% severe recall and 61.2% accuracy");
   ok(/team project/.test(road.textContent) && /our first model/.test(road.textContent), "a team result, kept apart from my part");
@@ -294,6 +294,14 @@ test("Portfolio: the first three cards are Road Accident Analysis, Hevy Exercise
   const earlier = [...doc.querySelectorAll(".project-list-sm .card-title")].map(t => t.textContent.trim());
   eq(earlier.length, 3, "three earlier web projects: " + earlier.join(" | "));
   ok(/Earlier web projects/.test(doc.getElementById("earlier-heading").textContent), "earlier projects labelled");
+  const rift = main[3], demo = rift.querySelector("a.btn"), demoUrl = new URL(demo.getAttribute("href"), new URL("../../AOfolio/", import.meta.url));
+  ok(rift.querySelector(".card-what") && /^Result:/.test(rift.querySelector(".card-result").textContent) && /^My part:.*Coded with an AI assistant/.test(rift.querySelector(".card-role").textContent), "Riftlog: what, result and my part");
+  ok(demo.textContent.trim() === "Try the demo" && /\/riftlog-demo\/$/.test(demoUrl.pathname), "Riftlog: the button opens /riftlog-demo/, with the slash at the end");
+  eq(rift.querySelector(".card-demo-note").textContent, "Demo uses made-up games", "Riftlog: the note beside the button");
+  const demoPage = await (await fetch(demoUrl, { cache: "no-store" })).text();
+  ok(/<title>Riftlog · Demo<\/title>/.test(demoPage), "Riftlog: the demo page is there");
+  for (const [, f] of demoPage.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)) ok((await fetch(new URL(f, demoUrl))).ok, "Riftlog demo file exists: " + f);
+  ok(!/github\.com\/Kinggtemp\/riftlog/i.test(doc.documentElement.innerHTML + demoPage), "Riftlog: no link to the private repository");
   eq(aw.querySelector("img").getAttribute("src"), "./assets/images/afterword-journal-games.jpg", "Afterword card shows my own journal");
   ok(/my own Afterword journal/i.test(aw.querySelector("img").alt) && /fictional titles and covers/.test(aw.querySelector(".card-opens").textContent), "card says the picture is my journal and the demo is fictional");
   for (const src of ["hevy-pullup-6.svg", "afterword-journal-games.jpg", "afterword-journal-grid.jpg"]) ok((await fetch(new URL("../../AOfolio/assets/images/" + src, import.meta.url))).ok, src + " exists");
